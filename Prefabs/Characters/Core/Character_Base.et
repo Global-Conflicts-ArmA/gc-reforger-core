@@ -8,6 +8,13 @@ SCR_ChimeraCharacter {
     }
    }
   }
+  SCR_BaseHUDComponent "{520EA1D2DB118134}" {
+   InfoDisplays {
+    SCR_WeaponInfo "{520EA1D2DB11811A}" {
+     m_bGCCUseTimedWeaponIndicators 1
+    }
+   }
+  }
  }
  coords 0 0 0
 }

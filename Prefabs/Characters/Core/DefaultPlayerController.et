@@ -3,8 +3,43 @@ SCR_PlayerController {
  components {
   SCR_HUDManagerComponent "{2FDC275D9EBCDB8B}" {
    InfoDisplays {
+    SCR_ScreenEffectsManager "{5AF2CE6B10209B7D}" {
+     InfoDisplays {
+      SCR_WeaponSwitchingBaseUI "{5EA29D86E6C21D17}" {
+       m_bGCCNumberHoldShowsBar 1
+      }
+     }
+    }
     SCR_VonDisplay "{5214DC4699840218}" {
      m_bShowEnemyNames 0
+    }
+    SCR_NotificationsLogDisplay "{5D48A2D375D2BB6D}" {
+     m_bIsEnabled 0
+    }
+    SCR_AvailableActionsDisplay "{5566D19527ECD63C}" {
+     m_eShow 86
+    }
+    SCR_InfoDisplayExtended "{5CEAB7FB9DF29AC5}" {
+     InfoDisplays {
+      SCR_GameVersion "{5CEEED01D0496A4B}" {
+       m_bIsEnabled 0
+      }
+      SCR_StatsPanel_Latency "{5CEEED01BAD8E678}" {
+       m_bIsEnabled 0
+      }
+      SCR_StatsPanel_PacketLoss "{5CF6E2F9D3154DFB}" {
+       m_bIsEnabled 0
+      }
+      SCR_StatsPanel_FPS "{5DBCF3ECE6000F40}" {
+       m_bIsEnabled 0
+      }
+      SCR_StatsPanel_FPS "{5DBCF3ECE51265F9}" {
+       m_bIsEnabled 0
+      }
+      SCR_StatsPanel_ServerName "{6254677B5AFFADB0}" {
+       m_bIsEnabled 0
+      }
+     }
     }
    }
   }
