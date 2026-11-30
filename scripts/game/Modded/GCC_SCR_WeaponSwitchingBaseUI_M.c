@@ -86,7 +86,7 @@ modded class SCR_AvailableActionsDisplay
 			// Other contextual hints share the weapon-switching binding.
 			bool openQuickSlots = action == "Inventory_WeaponSwitching" && outActions[i].GetUIName() == "#AR-ControlsHint_OpenQuickSlot";
 			bool numberedSlotHint = numberedSelection && (action == "CharacterUnequipItem" || action == "CharacterDropItem");
-			if (openQuickSlots || numberedSlotHint || action == "CharacterInspect" || action == "CharacterSprintToggle")
+			if (openQuickSlots || numberedSlotHint || action == "CharacterInspect" || action == "CharacterSprintToggle" || action == "RHS_CharacterOpenRadial")
 				outActions.RemoveOrdered(i);
 		}
 		return outActions.Count();
