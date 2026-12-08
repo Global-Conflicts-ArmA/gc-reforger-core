@@ -5,6 +5,20 @@ modded class CSI_Icon
 	bool m_bGCC_SightKnown;
 	bool m_bGCC_ClearSight;
 	bool m_bGCC_WasInRange;
+	IEntity m_GCC_RadarBody;
+	vector m_vGCC_LastSeen;
+	float m_fGCC_LastHeading;
+	float m_fGCC_PreviousFieldFade;
+	bool m_bGCC_HasAnchor;
+
+	void GCC_RememberPosition(float localYaw)
+	{
+		if (!m_GCC_RadarBody)
+			return;
+		m_vGCC_LastSeen = m_GCC_RadarBody.GetOrigin();
+		m_fGCC_LastHeading = localYaw - m_fArrowRotation;
+		m_bGCC_HasAnchor = true;
+	}
 }
 
 modded class CSI_Radar
@@ -18,7 +32,7 @@ modded class CSI_Radar
 	protected int m_iGCC_NextContact;
 	protected ref TraceParam m_GCC_SightRay = new TraceParam();
 	protected ref array<IEntity> m_aGCC_Exclude = {};
-	protected ref map<int, Widget> m_mGCC_Departing = new map<int, Widget>();
+	protected ref map<int, CSI_Icon> m_mGCC_Departing = new map<int, CSI_Icon>();
 
 	void GCC_BindRing(Widget ring, CSI_Group group = null)
 	{
@@ -40,6 +54,8 @@ modded class CSI_Radar
 			return;
 
 		GCC_UpdateSight(timeSlice);
+		foreach (int id, CSI_Icon departing : m_mGCC_Departing)
+			GCC_PositionFade(departing);
 		m_fGCC_CheckIn -= timeSlice;
 		if (m_fGCC_CheckIn > 0)
 			return;
@@ -92,8 +108,35 @@ modded class CSI_Radar
 			else
 				icon.m_fGCC_SightOpacity = Math.Max(0, icon.m_fGCC_SightOpacity - step);
 			widget.SetOpacity(Math.Min(fieldFade, icon.m_fGCC_SightOpacity));
+			if (inRange && icon.m_bGCC_ClearSight && fieldFade > 0 && fieldFade >= icon.m_fGCC_PreviousFieldFade)
+				icon.GCC_RememberPosition(m_HUDSystem.GetLocalYaw());
+			else if (widget.GetOpacity() > 0)
+				GCC_PositionFade(icon);
+			icon.m_fGCC_PreviousFieldFade = fieldFade;
 			icon.m_bGCC_WasInRange = inRange;
 		}
+	}
+
+	// CSI projects live entities inside Update. A fading contact has only a last-seen point.
+	protected void GCC_PositionFade(CSI_Icon icon)
+	{
+		IEntity viewer = m_HUDSystem.GetLocalPlayerCharacter();
+		if (!viewer || !icon || !icon.m_bGCC_HasAnchor)
+			return;
+		vector origin = viewer.GetOrigin();
+		if (m_VehicleOutline && m_VehicleOutline.IsShown())
+			origin = m_VehicleOutline.GetCenter();
+		float range = m_iRangeOnFoot;
+		if (m_HUDSystem.GetIsLocalPlayerInVehicle())
+			range = m_iRangeInVehicle;
+		if (range <= 0)
+			return;
+		float yaw = m_HUDSystem.GetLocalYaw();
+		float angle = (360 - vector.Direction(icon.m_vGCC_LastSeen, origin).ToYaw() - yaw) * Math.DEG2RAD;
+		float radius = vector.Distance(origin, icon.m_vGCC_LastSeen) * RADAR_SIZE * GetWidthsPerMeter(range);
+		float halfSize = m_fIconSize * 0.5;
+		FrameSlot.SetPos(icon.GetRootWidget(), Math.Sin(angle) * radius - halfSize, Math.Cos(angle) * radius - halfSize);
+		icon.SetRotation(GetViewRotation(icon.m_fGCC_LastHeading, yaw), m_bIconsUpright);
 	}
 
 	protected bool GCC_HasSight(IEntity target)
@@ -175,7 +218,7 @@ modded class CSI_Radar
 		m_mRadarIcons.Remove(playerID);
 		m_mFieldOfViewFades.Remove(playerID);
 		m_mIconSeats.Remove(playerID);
-		m_mGCC_Departing.Set(playerID, widget);
+		m_mGCC_Departing.Set(playerID, icon);
 		WidgetAnimationOpacity fade = GCC_CSI_HudFade.To(widget, 0);
 		if (fade)
 			fade.GetOnCompleted().Insert(GCC_OnContactHidden);
@@ -186,9 +229,9 @@ modded class CSI_Radar
 	protected void GCC_OnContactHidden(WidgetAnimationBase animation)
 	{
 		Widget widget = animation.GetWidget();
-		foreach (int id, Widget pending : m_mGCC_Departing)
+		foreach (int id, CSI_Icon pending : m_mGCC_Departing)
 		{
-			if (pending != widget)
+			if (!pending || pending.GetRootWidget() != widget)
 				continue;
 			m_mGCC_Departing.Remove(id);
 			widget.RemoveFromHierarchy();
@@ -198,12 +241,13 @@ modded class CSI_Radar
 
 	protected void GCC_ClearDeparting(int id)
 	{
-		Widget widget;
-		if (!m_mGCC_Departing.Find(id, widget))
+		CSI_Icon icon;
+		if (!m_mGCC_Departing.Find(id, icon))
 			return;
 		m_mGCC_Departing.Remove(id);
-		if (!widget)
+		if (!icon)
 			return;
+		Widget widget = icon.GetRootWidget();
 		AnimateWidget.StopAnimation(widget, WidgetAnimationOpacity);
 		widget.RemoveFromHierarchy();
 	}
@@ -220,9 +264,9 @@ modded class CSI_Radar
 	{
 		if (!m_mGCC_Departing.IsEmpty())
 			GCC_ClearDeparting(playerID);
+		IEntity body = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerID);
 		if (m_GCC_SpectatorBody && m_GCC_LobbyMode)
 		{
-			IEntity body = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerID);
 			if (body && body.FindComponent(m_GCC_SpectatorBody) && GetGame().GetGameMode()
 				&& GetGame().GetGameMode().IsInherited(m_GCC_LobbyMode))
 			{
@@ -231,6 +275,9 @@ modded class CSI_Radar
 			}
 		}
 
-		return super.GetOrCreateRadarIcon(playerID);
+		CSI_Icon icon = super.GetOrCreateRadarIcon(playerID);
+		if (icon)
+			icon.m_GCC_RadarBody = body;
+		return icon;
 	}
 }
