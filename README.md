@@ -4,6 +4,11 @@ Shared systems, presentation and mod-pack behavior for Global Conflicts.
 Core is not the full mod collection. It loads without GC Units, GC Missions,
 GC Lobby, terrain packs, vehicle packs, or Realistic Combat Drones.
 
+GC Core owns GC's customizations of third-party addon behavior and UI, including
+CSI and ACE. GC Lobby owns its game-mode phases, role claims and spectator
+bodies. When a customization needs Lobby state, Core reads that state when
+Lobby is present and implements the third-party behavior here.
+
 ## Direct requirements
 
 Alongside Arma Reforger, Core requires:
@@ -13,7 +18,7 @@ Alongside Arma Reforger, Core requires:
   (`6586079789278413`), along with pointing, captives, overheating and the other
   ACE systems. We use this single umbrella requirement rather than maintaining
   individual ACE dependency entries across GC projects.
-- **CSI**, for the compass presentation extension.
+- **CSI**, for GC's HUD customizations, including the compass, squad roster and radar.
 
 ACE's collection owns the exact module list; GC inherits its Dev dependencies.
 This intentionally loads the full ACE Dev suite, including modules beyond the
