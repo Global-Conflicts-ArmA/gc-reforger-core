@@ -70,26 +70,64 @@ modded class CSI_HUDSystem
 
 modded class CSI_Group
 {
+	protected bool m_bGCC_ShowRows;
+
+	override void HandlerDeattached(Widget w)
+	{
+		if (m_wGrid)
+			AnimateWidget.StopAnimation(m_wGrid, WidgetAnimationOpacity);
+		super.HandlerDeattached(w);
+	}
+
 	override void Update()
 	{
 		array<int> rows = m_HUDSystem.GCC_GetGroupRows();
-		if (!rows || rows == m_HUDSystem.GetLocalGroupPlayerIds())
-		{
-			super.Update();
-			return;
-		}
-		if (m_aStoredGroupPlayerIDs == rows)
+		if (!rows)
+			rows = m_HUDSystem.GetLocalGroupPlayerIds();
+		if (!m_wGrid || m_aStoredGroupPlayerIDs == rows)
 			return;
 
 		m_aStoredGroupPlayerIDs = rows;
-		int count;
-		if (rows.Count() > 1 && m_SettingsManager.GetSettingBool(CSI_GameSettings.GROUP_VISIBLE))
-			count = Math.Min(rows.Count(), MAX_PLAYER_ROWS);
-		SetPlayerRowCount(count);
+		if (!m_SettingsManager.GetSettingBool(CSI_GameSettings.GROUP_VISIBLE))
+		{
+			m_bGCC_ShowRows = false;
+			AnimateWidget.StopAnimation(m_wGrid, WidgetAnimationOpacity);
+			m_wGrid.SetOpacity(0);
+			SetPlayerRowCount(0);
+			return;
+		}
+		if (rows.Count() <= 1)
+		{
+			if (m_bGCC_ShowRows)
+			{
+				m_bGCC_ShowRows = false;
+				WidgetAnimationOpacity fade = GCC_CSI_HudFade.To(m_wGrid, 0);
+				if (fade)
+					fade.GetOnCompleted().Insert(GCC_ClearFadedRows);
+				else
+					SetPlayerRowCount(0);
+			}
+			return;
+		}
+
+		if (!m_bGCC_ShowRows)
+		{
+			if (m_aPlayerRows.IsEmpty())
+				m_wGrid.SetOpacity(0);
+			m_bGCC_ShowRows = true;
+			GCC_CSI_HudFade.To(m_wGrid, 1);
+		}
+		SetPlayerRowCount(Math.Min(rows.Count(), MAX_PLAYER_ROWS));
 		foreach (int i, CSI_Player row : m_aPlayerRows)
 		{
 			if (row)
 				row.PlayerUpdate(rows[i]);
 		}
+	}
+
+	protected void GCC_ClearFadedRows(WidgetAnimationBase animation)
+	{
+		if (!m_bGCC_ShowRows)
+			SetPlayerRowCount(0);
 	}
 }

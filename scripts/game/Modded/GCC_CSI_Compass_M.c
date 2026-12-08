@@ -1,5 +1,10 @@
 modded class CSI_Compass
 {
+	ImageWidget GCC_GetRing()
+	{
+		return m_wCompass;
+	}
+
 	static void GCC_ApplyRadarRing(ImageWidget dial, TextWidget bearing, bool visible, int colorPreset)
 	{
 		// The bearing's layout slot keeps the radar square.
