@@ -95,8 +95,6 @@ modded class CSI_Radar
 			if (inRange && !checked && (!icon.m_bGCC_SightKnown || icon.m_fGCC_SightCheckIn <= 0))
 			{
 				icon.m_bGCC_ClearSight = GCC_HasSight(GetGame().GetPlayerManager().GetPlayerControlledEntity(id));
-				if (!icon.m_bGCC_SightKnown && icon.m_bGCC_ClearSight)
-					icon.m_fGCC_SightOpacity = 1;
 				icon.m_bGCC_SightKnown = true;
 				icon.m_fGCC_SightCheckIn = 0.2;
 				m_iGCC_NextContact = index + 1;
@@ -262,8 +260,13 @@ modded class CSI_Radar
 	// CSI draws squad members directly from their controlled entities, independently of HUD tags.
 	override protected CSI_Icon GetOrCreateRadarIcon(PlayerId playerID)
 	{
-		if (!m_mGCC_Departing.IsEmpty())
+		float resumeOpacity;
+		CSI_Icon departing = m_mGCC_Departing.Get(playerID);
+		if (departing)
+		{
+			resumeOpacity = departing.GetRootWidget().GetOpacity();
 			GCC_ClearDeparting(playerID);
+		}
 		IEntity body = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerID);
 		if (m_GCC_SpectatorBody && m_GCC_LobbyMode)
 		{
@@ -277,7 +280,11 @@ modded class CSI_Radar
 
 		CSI_Icon icon = super.GetOrCreateRadarIcon(playerID);
 		if (icon)
+		{
 			icon.m_GCC_RadarBody = body;
+			if (resumeOpacity > 0)
+				icon.m_fGCC_SightOpacity = resumeOpacity;
+		}
 		return icon;
 	}
 }
