@@ -176,7 +176,10 @@ modded class CSI_Group
 			else if (!m_sGCC_FadingOut.Contains(id))
 				continue;
 			m_sGCC_FadingOut.RemoveItem(id);
-			GCC_CSI_HudFade.To(row.GetRootWidget(), 1);
+			if (m_bGCC_Full)
+				GCC_CSI_HudFade.To(row.GetRootWidget(), 1);
+			else
+				GCC_CSI_HudFade.FollowContact(row.GetRootWidget(), 1);
 		}
 
 		// Keep departing rows in their current cells until their opacity reaches zero.
@@ -186,11 +189,7 @@ modded class CSI_Group
 			int id = row.GCC_GetMemberId();
 			if (m_aGCC_Wanted.Contains(id) || m_sGCC_FadingOut.Contains(id))
 				continue;
-			if (m_mGCC_Partial.Contains(id) && !m_aGCC_Contacts.Contains(id))
-			{
-				GCC_RemoveRow(row);
-				continue;
-			}
+			m_mGCC_Partial.Remove(id);
 			m_sGCC_FadingOut.Insert(id);
 			WidgetAnimationOpacity fade = GCC_CSI_HudFade.To(row.GetRootWidget(), 0);
 			if (fade)

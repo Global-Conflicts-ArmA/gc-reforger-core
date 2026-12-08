@@ -1,3 +1,12 @@
+modded class CSI_Icon
+{
+	float m_fGCC_SightCheckIn;
+	float m_fGCC_SightOpacity;
+	bool m_bGCC_SightKnown;
+	bool m_bGCC_ClearSight;
+	bool m_bGCC_WasInRange;
+}
+
 modded class CSI_Radar
 {
 	protected static const float GCC_CONTACT_CHECK_SECONDS = 0.1;
@@ -6,6 +15,10 @@ modded class CSI_Radar
 	protected ref array<int> m_aGCC_Contacts = {};
 	protected float m_fGCC_MaxOpacity;
 	protected float m_fGCC_CheckIn;
+	protected int m_iGCC_NextContact;
+	protected ref TraceParam m_GCC_SightRay = new TraceParam();
+	protected ref array<IEntity> m_aGCC_Exclude = {};
+	protected ref map<int, Widget> m_mGCC_Departing = new map<int, Widget>();
 
 	void GCC_BindRing(Widget ring, CSI_Group group = null)
 	{
@@ -26,11 +39,88 @@ modded class CSI_Radar
 		if (!m_GCC_Ring && !m_GCC_Group)
 			return;
 
+		GCC_UpdateSight(timeSlice);
 		m_fGCC_CheckIn -= timeSlice;
 		if (m_fGCC_CheckIn > 0)
 			return;
 		m_fGCC_CheckIn = GCC_CONTACT_CHECK_SECONDS;
 		GCC_UpdateRing();
+	}
+
+	// CSI has already positioned the icons and evaluated range and field of view.
+	// Rotate the starting index so only one contact needs a fresh ray in any frame.
+	protected void GCC_UpdateSight(float timeSlice)
+	{
+		int count = m_mRadarIcons.Count();
+		if (!count)
+			return;
+		int localId = SCR_PlayerController.GetLocalPlayerId();
+		int start = m_iGCC_NextContact % count;
+		bool checked;
+		for (int i; i < count; i++)
+		{
+			int index = (start + i) % count;
+			int id = m_mRadarIcons.GetKey(index);
+			if (id == localId || m_aOccupantPlayerIDs.Contains(id))
+				continue;
+			CSI_Icon icon = m_mRadarIcons.GetElement(index);
+			Widget widget = icon.GetRootWidget();
+			if (!widget)
+				continue;
+			float nativeOpacity = widget.GetOpacity();
+			float fieldFade = 1;
+			if (m_bFieldOfViewLimited && m_mFieldOfViewFades.Contains(id))
+				fieldFade = m_mFieldOfViewFades.Get(id);
+			// A zero field fade masks the range signal. Keep the previous state until CSI reveals it.
+			bool inRange = nativeOpacity > 0 || (fieldFade == 0 && icon.m_bGCC_WasInRange);
+			if (!inRange)
+				icon.m_bGCC_SightKnown = false;
+			icon.m_fGCC_SightCheckIn -= timeSlice;
+			if (inRange && !checked && (!icon.m_bGCC_SightKnown || icon.m_fGCC_SightCheckIn <= 0))
+			{
+				icon.m_bGCC_ClearSight = GCC_HasSight(GetGame().GetPlayerManager().GetPlayerControlledEntity(id));
+				if (!icon.m_bGCC_SightKnown && icon.m_bGCC_ClearSight)
+					icon.m_fGCC_SightOpacity = 1;
+				icon.m_bGCC_SightKnown = true;
+				icon.m_fGCC_SightCheckIn = 0.2;
+				m_iGCC_NextContact = index + 1;
+				checked = true;
+			}
+			float step = timeSlice / GCC_CSI_HudFade.DURATION_SECONDS;
+			if (inRange && icon.m_bGCC_SightKnown && icon.m_bGCC_ClearSight)
+				icon.m_fGCC_SightOpacity = Math.Min(1, icon.m_fGCC_SightOpacity + step);
+			else
+				icon.m_fGCC_SightOpacity = Math.Max(0, icon.m_fGCC_SightOpacity - step);
+			widget.SetOpacity(Math.Min(fieldFade, icon.m_fGCC_SightOpacity));
+			icon.m_bGCC_WasInRange = inRange;
+		}
+	}
+
+	protected bool GCC_HasSight(IEntity target)
+	{
+		IEntity viewer = m_HUDSystem.GetLocalPlayerCharacter();
+		if (!viewer || !target)
+			return false;
+		Animation animation = target.GetAnimation();
+		vector head[4];
+		if (!animation || !animation.GetBoneMatrix(animation.GetBoneIndex("Head"), head))
+			return false;
+		vector camera[4];
+		BaseWorld world = viewer.GetWorld();
+		world.GetCurrentCamera(camera);
+		m_aGCC_Exclude.Clear();
+		m_aGCC_Exclude.Insert(viewer);
+		m_aGCC_Exclude.Insert(target);
+		if (viewer.GetRootParent() != viewer)
+			m_aGCC_Exclude.Insert(viewer.GetRootParent());
+		if (target.GetRootParent() != target)
+			m_aGCC_Exclude.Insert(target.GetRootParent());
+		m_GCC_SightRay.Start = camera[3];
+		m_GCC_SightRay.End = target.CoordToParent(head[3]);
+		m_GCC_SightRay.ExcludeArray = m_aGCC_Exclude;
+		m_GCC_SightRay.Flags = TraceFlags.ANY_CONTACT | TraceFlags.WORLD | TraceFlags.ENTS;
+		m_GCC_SightRay.LayerMask = EPhysicsLayerDefs.Camera;
+		return world.TraceMove(m_GCC_SightRay, null) == 1;
 	}
 
 	protected void GCC_UpdateRing()
@@ -61,7 +151,7 @@ modded class CSI_Radar
 		}
 		if (!m_GCC_Ring || maxOpacity == m_fGCC_MaxOpacity)
 			return;
-		if ((maxOpacity > 0 && maxOpacity < 1) || (m_fGCC_MaxOpacity > 0 && m_fGCC_MaxOpacity < 1))
+		if (maxOpacity > 0)
 			GCC_CSI_HudFade.FollowContact(m_GCC_Ring, maxOpacity);
 		else
 			GCC_CSI_HudFade.To(m_GCC_Ring, maxOpacity);
@@ -72,16 +162,71 @@ modded class CSI_Radar
 	protected typename m_GCC_SpectatorBody = "GC_LobbySpectatorBodyComponent".ToType();
 	protected typename m_GCC_LobbyMode = "GC_LobbyGameMode".ToType();
 
+	// CSI destroys out-of-range widgets immediately. Fade their last displayed position.
+	override protected void RemoveRadarIcon(PlayerId playerID)
+	{
+		CSI_Icon icon = m_mRadarIcons.Get(playerID);
+		if (!icon || !icon.GetRootWidget() || icon.GetRootWidget().GetOpacity() <= 0)
+		{
+			super.RemoveRadarIcon(playerID);
+			return;
+		}
+		Widget widget = icon.GetRootWidget();
+		m_mRadarIcons.Remove(playerID);
+		m_mFieldOfViewFades.Remove(playerID);
+		m_mIconSeats.Remove(playerID);
+		m_mGCC_Departing.Set(playerID, widget);
+		WidgetAnimationOpacity fade = GCC_CSI_HudFade.To(widget, 0);
+		if (fade)
+			fade.GetOnCompleted().Insert(GCC_OnContactHidden);
+		else
+			GCC_ClearDeparting(playerID);
+	}
+
+	protected void GCC_OnContactHidden(WidgetAnimationBase animation)
+	{
+		Widget widget = animation.GetWidget();
+		foreach (int id, Widget pending : m_mGCC_Departing)
+		{
+			if (pending != widget)
+				continue;
+			m_mGCC_Departing.Remove(id);
+			widget.RemoveFromHierarchy();
+			return;
+		}
+	}
+
+	protected void GCC_ClearDeparting(int id)
+	{
+		Widget widget;
+		if (!m_mGCC_Departing.Find(id, widget))
+			return;
+		m_mGCC_Departing.Remove(id);
+		if (!widget)
+			return;
+		AnimateWidget.StopAnimation(widget, WidgetAnimationOpacity);
+		widget.RemoveFromHierarchy();
+	}
+
+	override protected void ClearRadarIcons()
+	{
+		while (!m_mGCC_Departing.IsEmpty())
+			GCC_ClearDeparting(m_mGCC_Departing.GetKey(0));
+		super.ClearRadarIcons();
+	}
+
 	// CSI draws squad members directly from their controlled entities, independently of HUD tags.
 	override protected CSI_Icon GetOrCreateRadarIcon(PlayerId playerID)
 	{
+		if (!m_mGCC_Departing.IsEmpty())
+			GCC_ClearDeparting(playerID);
 		if (m_GCC_SpectatorBody && m_GCC_LobbyMode)
 		{
 			IEntity body = GetGame().GetPlayerManager().GetPlayerControlledEntity(playerID);
 			if (body && body.FindComponent(m_GCC_SpectatorBody) && GetGame().GetGameMode()
 				&& GetGame().GetGameMode().IsInherited(m_GCC_LobbyMode))
 			{
-				RemoveRadarIcon(playerID);
+				super.RemoveRadarIcon(playerID);
 				return null;
 			}
 		}
