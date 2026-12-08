@@ -2,13 +2,16 @@ modded class CSI_Radar
 {
 	protected static const float GCC_CONTACT_CHECK_SECONDS = 0.1;
 	protected Widget m_GCC_Ring;
-	protected bool m_bGCC_HasContact;
+	protected CSI_Group m_GCC_Group;
+	protected ref array<int> m_aGCC_Contacts = {};
+	protected float m_fGCC_MaxOpacity;
 	protected float m_fGCC_CheckIn;
 
-	void GCC_BindRing(Widget ring)
+	void GCC_BindRing(Widget ring, CSI_Group group = null)
 	{
 		m_GCC_Ring = ring;
-		m_bGCC_HasContact = false;
+		m_GCC_Group = group;
+		m_fGCC_MaxOpacity = 0;
 		m_fGCC_CheckIn = 0;
 		if (ring)
 		{
@@ -20,7 +23,7 @@ modded class CSI_Radar
 	override void Update(float timeSlice)
 	{
 		super.Update(timeSlice);
-		if (!m_GCC_Ring)
+		if (!m_GCC_Ring && !m_GCC_Group)
 			return;
 
 		m_fGCC_CheckIn -= timeSlice;
@@ -32,7 +35,8 @@ modded class CSI_Radar
 
 	protected void GCC_UpdateRing()
 	{
-		bool hasContact;
+		float maxOpacity;
+		m_aGCC_Contacts.Clear();
 		if (!m_mRadarIcons.IsEmpty())
 		{
 			int localId = SCR_PlayerController.GetLocalPlayerId();
@@ -41,18 +45,27 @@ modded class CSI_Radar
 				if (id == localId || !icon)
 					continue;
 				Widget contact = icon.GetRootWidget();
-				if (contact && contact.IsVisibleInHierarchy() && contact.GetOpacity() > 0)
-				{
-					hasContact = true;
-					break;
-				}
+				if (!contact || !contact.IsVisibleInHierarchy())
+					continue;
+				float opacity = contact.GetOpacity();
+				if (opacity <= 0)
+					continue;
+				m_aGCC_Contacts.Insert(id);
+				maxOpacity = Math.Max(maxOpacity, opacity);
 			}
 		}
-		if (hasContact == m_bGCC_HasContact)
+		if (m_GCC_Group)
+		{
+			m_GCC_Group.GCC_SetContacts(m_aGCC_Contacts);
+			m_GCC_Group.GCC_FollowContacts(m_mRadarIcons);
+		}
+		if (!m_GCC_Ring || maxOpacity == m_fGCC_MaxOpacity)
 			return;
-
-		m_bGCC_HasContact = hasContact;
-		GCC_CSI_HudFade.To(m_GCC_Ring, hasContact);
+		if ((maxOpacity > 0 && maxOpacity < 1) || (m_fGCC_MaxOpacity > 0 && m_fGCC_MaxOpacity < 1))
+			GCC_CSI_HudFade.FollowContact(m_GCC_Ring, maxOpacity);
+		else
+			GCC_CSI_HudFade.To(m_GCC_Ring, maxOpacity);
+		m_fGCC_MaxOpacity = maxOpacity;
 	}
 
 	// Core also loads without Lobby. Resolve its opt-in types once per HUD.

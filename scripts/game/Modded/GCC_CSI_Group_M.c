@@ -70,64 +70,191 @@ modded class CSI_HUDSystem
 
 modded class CSI_Group
 {
-	protected bool m_bGCC_ShowRows;
+	protected ref array<int> m_aGCC_Contacts = {};
+	protected ref array<int> m_aGCC_Wanted = {};
+	protected ref map<int, CSI_Player> m_mGCC_Rows = new map<int, CSI_Player>();
+	protected ref set<int> m_sGCC_FadingOut = new set<int>();
+	protected bool m_bGCC_Full;
+	protected ref map<int, float> m_mGCC_Partial = new map<int, float>();
 
-	override void HandlerDeattached(Widget w)
+	void GCC_FollowContacts(map<int, CSI_Icon> icons)
 	{
-		if (m_wGrid)
-			AnimateWidget.StopAnimation(m_wGrid, WidgetAnimationOpacity);
-		super.HandlerDeattached(w);
+		if (m_bGCC_Full)
+			return;
+		foreach (int id : m_aGCC_Contacts)
+		{
+			CSI_Player row = m_mGCC_Rows.Get(id);
+			CSI_Icon icon = icons.Get(id);
+			if (!row || !icon)
+				continue;
+			float opacity = icon.GetRootWidget().GetOpacity();
+			float previous;
+			bool partial = m_mGCC_Partial.Find(id, previous);
+			if ((opacity == 1 && !partial) || (partial && previous == opacity))
+				continue;
+			GCC_CSI_HudFade.FollowContact(row.GetRootWidget(), opacity);
+			if (opacity == 1)
+				m_mGCC_Partial.Remove(id);
+			else
+				m_mGCC_Partial.Set(id, opacity);
+		}
+	}
+
+	void GCC_SetContacts(array<int> contacts)
+	{
+		if (SCR_ArrayHelperT<int>.AreEqual(contacts, m_aGCC_Contacts))
+			return;
+		m_aGCC_Contacts.Copy(contacts);
+		if (!m_bGCC_Full)
+			OnSettingsUpdate();
+		Update();
+	}
+
+	void GCC_SetFull(bool full)
+	{
+		if (m_bGCC_Full == full)
+			return;
+		m_bGCC_Full = full;
+		if (full)
+		{
+			foreach (int id, float opacity : m_mGCC_Partial)
+			{
+				CSI_Player row = m_mGCC_Rows.Get(id);
+				if (row)
+					GCC_CSI_HudFade.To(row.GetRootWidget(), 1);
+			}
+			m_mGCC_Partial.Clear();
+		}
+		OnSettingsUpdate();
+		Update();
 	}
 
 	override void Update()
 	{
-		array<int> rows = m_HUDSystem.GCC_GetGroupRows();
-		if (!rows)
-			rows = m_HUDSystem.GetLocalGroupPlayerIds();
-		if (!m_wGrid || m_aStoredGroupPlayerIDs == rows)
+		if (!m_wGrid || !m_HUDSystem || !m_SettingsManager)
+			return;
+		array<int> members = m_HUDSystem.GCC_GetGroupRows();
+		if (!members)
+			members = m_HUDSystem.GetLocalGroupPlayerIds();
+		if (m_aStoredGroupPlayerIDs == members)
 			return;
 
-		m_aStoredGroupPlayerIDs = rows;
+		m_aStoredGroupPlayerIDs = members;
+		m_aGCC_Wanted.Clear();
 		if (!m_SettingsManager.GetSettingBool(CSI_GameSettings.GROUP_VISIBLE))
 		{
-			m_bGCC_ShowRows = false;
-			AnimateWidget.StopAnimation(m_wGrid, WidgetAnimationOpacity);
-			m_wGrid.SetOpacity(0);
+			foreach (CSI_Player existing : m_aPlayerRows)
+				AnimateWidget.StopAnimation(existing.GetRootWidget(), WidgetAnimationOpacity);
 			SetPlayerRowCount(0);
-			return;
-		}
-		if (rows.Count() <= 1)
-		{
-			if (m_bGCC_ShowRows)
-			{
-				m_bGCC_ShowRows = false;
-				WidgetAnimationOpacity fade = GCC_CSI_HudFade.To(m_wGrid, 0);
-				if (fade)
-					fade.GetOnCompleted().Insert(GCC_ClearFadedRows);
-				else
-					SetPlayerRowCount(0);
-			}
+			m_mGCC_Partial.Clear();
+			m_mGCC_Rows.Clear();
+			m_sGCC_FadingOut.Clear();
 			return;
 		}
 
-		if (!m_bGCC_ShowRows)
+		foreach (int id : members)
 		{
-			if (m_aPlayerRows.IsEmpty())
-				m_wGrid.SetOpacity(0);
-			m_bGCC_ShowRows = true;
-			GCC_CSI_HudFade.To(m_wGrid, 1);
+			if (!m_bGCC_Full && !m_aGCC_Contacts.Contains(id))
+				continue;
+			m_aGCC_Wanted.Insert(id);
+			if (m_aGCC_Wanted.Count() == MAX_PLAYER_ROWS)
+				break;
 		}
-		SetPlayerRowCount(Math.Min(rows.Count(), MAX_PLAYER_ROWS));
-		foreach (int i, CSI_Player row : m_aPlayerRows)
+
+		foreach (int id : m_aGCC_Wanted)
 		{
-			if (row)
-				row.PlayerUpdate(rows[i]);
+			CSI_Player row = m_mGCC_Rows.Get(id);
+			if (!row)
+			{
+				row = CreatePlayerRow();
+				if (!row)
+					continue;
+				row.PlayerUpdate(id);
+				m_mGCC_Rows.Set(id, row);
+				row.GetRootWidget().SetOpacity(0);
+			}
+			else if (!m_sGCC_FadingOut.Contains(id))
+				continue;
+			m_sGCC_FadingOut.RemoveItem(id);
+			GCC_CSI_HudFade.To(row.GetRootWidget(), 1);
+		}
+
+		// Keep departing rows in their current cells until their opacity reaches zero.
+		for (int i = m_aPlayerRows.Count() - 1; i >= 0; i--)
+		{
+			CSI_Player row = m_aPlayerRows[i];
+			int id = row.GCC_GetMemberId();
+			if (m_aGCC_Wanted.Contains(id) || m_sGCC_FadingOut.Contains(id))
+				continue;
+			if (m_mGCC_Partial.Contains(id) && !m_aGCC_Contacts.Contains(id))
+			{
+				GCC_RemoveRow(row);
+				continue;
+			}
+			m_sGCC_FadingOut.Insert(id);
+			WidgetAnimationOpacity fade = GCC_CSI_HudFade.To(row.GetRootWidget(), 0);
+			if (fade)
+				fade.GetOnCompleted().Insert(GCC_OnRowHidden);
+			else
+				GCC_RemoveRow(row);
+		}
+		GCC_LayoutRows();
+	}
+
+	protected void GCC_OnRowHidden(WidgetAnimationBase animation)
+	{
+		Widget widget = animation.GetWidget();
+		if (!widget)
+			return;
+		CSI_Player row = CSI_Player.Cast(widget.FindHandler(CSI_Player));
+		if (row && m_sGCC_FadingOut.Contains(row.GCC_GetMemberId()))
+		{
+			GCC_RemoveRow(row);
+			GCC_LayoutRows();
 		}
 	}
 
-	protected void GCC_ClearFadedRows(WidgetAnimationBase animation)
+	protected void GCC_RemoveRow(CSI_Player row)
 	{
-		if (!m_bGCC_ShowRows)
-			SetPlayerRowCount(0);
+		int id = row.GCC_GetMemberId();
+		m_sGCC_FadingOut.RemoveItem(id);
+		m_mGCC_Rows.Remove(id);
+		m_mGCC_Partial.Remove(id);
+		m_aPlayerRows.RemoveItemOrdered(row);
+		row.GetRootWidget().RemoveFromHierarchy();
+	}
+
+	protected void GCC_LayoutRows()
+	{
+		if (!m_sGCC_FadingOut.IsEmpty())
+			return;
+		int index;
+		foreach (int id : m_aGCC_Wanted)
+		{
+			CSI_Player row = m_mGCC_Rows.Get(id);
+			if (!row)
+				continue;
+			GridSlot.SetRow(row.GetRootWidget(), index % GRID_ROWS);
+			GridSlot.SetColumn(row.GetRootWidget(), index / GRID_ROWS);
+			index++;
+		}
+	}
+
+	override void HandlerDeattached(Widget w)
+	{
+		foreach (CSI_Player row : m_aPlayerRows)
+			AnimateWidget.StopAnimation(row.GetRootWidget(), WidgetAnimationOpacity);
+		m_mGCC_Partial.Clear();
+		m_mGCC_Rows.Clear();
+		m_sGCC_FadingOut.Clear();
+		super.HandlerDeattached(w);
+	}
+}
+
+modded class CSI_Player
+{
+	int GCC_GetMemberId()
+	{
+		return m_iPlayerId;
 	}
 }
