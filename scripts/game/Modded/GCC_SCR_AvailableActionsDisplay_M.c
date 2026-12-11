@@ -3,6 +3,13 @@ modded class SCR_AvailableActionContext
 	// Keep the native conditions, inactive-action reset and HUD fade.
 	void GCC_StartHintWindow()
 	{
+		// Hide only the held-item prompt. Other hints share the Inspect binding.
+		if (m_sTag == "INSPECT_CURRENTLY_HELD_ITEM")
+		{
+			m_bEnabled = false;
+			return;
+		}
+
 		m_iTimeToShow = 0;
 		m_iTimeForHide = 5000;
 		ResetTimers();
