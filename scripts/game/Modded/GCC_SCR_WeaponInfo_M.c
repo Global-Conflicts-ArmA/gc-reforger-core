@@ -12,6 +12,10 @@ modded class SCR_WeaponInfo
 	protected float m_fGCCDeviceTime;
 	protected SCR_InfoDisplay m_GCCDeviceDisplay;
 	protected Widget m_wGCCDeviceContent;
+	protected const string GCC_HEARING_ACTION = "RHS_HearingProtectionCycle";
+	protected SCR_InfoDisplay m_GCCHearingDisplay;
+	protected Widget m_wGCCHearingContent;
+	protected float m_fGCCHearingTime;
 	protected static const ref array<string> GCC_DEVICE_ACTIONS = {
 		"RHS_LaserDeviceToggle", "RHS_LaserDeviceCycle", "RHS_LaserDeviceHold",
 		"RHS_LightDeviceToggle", "RHS_LightDeviceCycle", "RHS_LightDeviceHold", "RHS_WeaponDeviceSelect"
@@ -46,6 +50,13 @@ modded class SCR_WeaponInfo
 				foreach (string action : GCC_DEVICE_ACTIONS)
 					m_GCCWeaponInput.AddActionListener(action, EActionTrigger.DOWN, GCC_OnDeviceInput);
 			}
+			typename hearingType = "RHS_HearingProtectionDisplay".ToType();
+			if (hearingType && hud)
+			{
+				m_GCCHearingDisplay = hud.FindInfoDisplay(hearingType);
+				if (m_GCCHearingDisplay)
+					m_GCCWeaponInput.AddActionListener(GCC_HEARING_ACTION, EActionTrigger.DOWN, GCC_OnHearingInput);
+			}
 		}
 	}
 
@@ -53,6 +64,8 @@ modded class SCR_WeaponInfo
 	{
 		if (m_GCCWeaponInput)
 		{
+			if (m_GCCHearingDisplay)
+				m_GCCWeaponInput.RemoveActionListener(GCC_HEARING_ACTION, EActionTrigger.DOWN, GCC_OnHearingInput);
 			foreach (string action : GCC_DEVICE_ACTIONS)
 				m_GCCWeaponInput.RemoveActionListener(action, EActionTrigger.DOWN, GCC_OnDeviceInput);
 			m_GCCWeaponInput.RemoveActionListener("CharacterReload", EActionTrigger.DOWN, GCC_OnReloadPressed);
@@ -66,6 +79,11 @@ modded class SCR_WeaponInfo
 		m_wGCCDeviceContent = null;
 		m_GCCDeviceDisplay = null;
 		m_fGCCDeviceTime = 0;
+		if (m_wGCCHearingContent)
+			GCC_SetIndicatorOpacity(m_wGCCHearingContent, 1);
+		m_wGCCHearingContent = null;
+		m_GCCHearingDisplay = null;
+		m_fGCCHearingTime = 0;
 		super.DisplayStopDraw(owner);
 	}
 
@@ -134,20 +152,31 @@ modded class SCR_WeaponInfo
 		GCC_SetIndicatorOpacity(m_wGCCDeviceContent, 1);
 	}
 
-	protected void GCC_UpdateDeviceIndicator(float timeSlice)
+	protected void GCC_OnHearingInput()
 	{
-		// RHS writes its root opacity on every update. Fade only the inner
-		// container and rebind when the controller recreates its layout.
-		if (!m_wGCCDeviceContent && m_GCCDeviceDisplay)
+		if (!m_wGCCHearingContent || m_MenuManager.IsAnyMenuOpen() || m_MenuManager.IsAnyDialogOpen())
+			return;
+
+		m_fGCCHearingTime = GCC_INDICATOR_HOLD_SECONDS;
+		GCC_SetIndicatorOpacity(m_wGCCHearingContent, 1);
+	}
+
+	// RHS writes root opacity every frame. Hide each newly created inner
+	// container until its own action fires, independently of the main panel.
+	protected void GCC_UpdateRhsIndicator(SCR_InfoDisplay display, inout Widget content, inout float remaining, float timeSlice)
+	{
+		if (!content)
 		{
-			Widget root = m_GCCDeviceDisplay.GetRootWidget();
-			if (root)
-				m_wGCCDeviceContent = root.FindAnyWidget("Content");
-			if (m_wGCCDeviceContent)
-				GCC_SetIndicatorOpacity(m_wGCCDeviceContent, 0);
+			if (!display || !display.GetRootWidget())
+				return;
+			content = display.GetRootWidget().FindAnyWidget("Content");
+			if (!content)
+				return;
+
+			remaining = 0;
+			GCC_SetIndicatorOpacity(content, 0);
 		}
-		if (m_wGCCDeviceContent)
-			GCC_UpdateIndicator(m_fGCCDeviceTime, timeSlice, m_wGCCDeviceContent);
+		GCC_UpdateIndicator(remaining, timeSlice, content);
 	}
 
 	protected void GCC_OnFireModePressed()
@@ -212,7 +241,8 @@ modded class SCR_WeaponInfo
 
 		// Stock event handlers still update the readouts. Only explicit input may reveal the panel.
 		m_eWeaponStateEvent = EWeaponFeature.NONE;
-		GCC_UpdateDeviceIndicator(timeSlice);
+		GCC_UpdateRhsIndicator(m_GCCDeviceDisplay, m_wGCCDeviceContent, m_fGCCDeviceTime, timeSlice);
+		GCC_UpdateRhsIndicator(m_GCCHearingDisplay, m_wGCCHearingContent, m_fGCCHearingTime, timeSlice);
 		if (!m_Widgets || !m_Widgets.m_wWeaponInfoPanel.IsVisible())
 			return;
 		if (!m_WeaponState || GCC_IsBrowsing())
