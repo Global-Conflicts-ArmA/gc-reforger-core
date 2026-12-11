@@ -1,6 +1,7 @@
 modded class SCR_WeaponInfo
 {
 	protected const float GCC_INDICATOR_HOLD_SECONDS = 2.0;
+	protected const float GCC_RELOAD_HOLD_SECONDS = 3.0;
 
 	[Attribute("0", UIWidgets.CheckBox, "Show each weapon readout briefly after its corresponding input.")]
 	protected bool m_bGCCUseTimedWeaponIndicators;
@@ -111,7 +112,7 @@ modded class SCR_WeaponInfo
 		switch (feature)
 		{
 			case EWeaponFeature.MAGAZINE:
-				m_fGCCMagazineTime = GCC_INDICATOR_HOLD_SECONDS;
+				m_fGCCMagazineTime = GCC_RELOAD_HOLD_SECONDS;
 				GCC_SetIndicatorOpacity(m_Widgets.m_wMagazineIndicator, 1);
 				GCC_SetIndicatorOpacity(m_Widgets.m_wMagCount, 1);
 				break;
