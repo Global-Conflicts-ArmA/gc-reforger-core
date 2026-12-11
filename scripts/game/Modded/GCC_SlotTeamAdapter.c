@@ -1,4 +1,4 @@
-//! Optional adapter instantiated by GC Lobby. CSI owns the palette and live player data.
+//! Resolve the active optional Lobby without a project dependency.
 class GCC_SlotTeamAdapter : Managed
 {
 	//------------------------------------------------------------------------------------------------
@@ -11,27 +11,6 @@ class GCC_SlotTeamAdapter : Managed
 			return null;
 
 		return ScriptComponent.Cast(mode.FindComponent(lobbyType));
-	}
-
-	//------------------------------------------------------------------------------------------------
-	int GetTeamTint(int team)
-	{
-		return CSI_UIHelper.ConvertColorTeamToColor(team).PackToInt();
-	}
-
-	//------------------------------------------------------------------------------------------------
-	bool ApplyTeam(int playerId, int team)
-	{
-		if (!Replication.IsServer() || team < CSI_EColorTeam.NONE || team > CSI_EColorTeam.YELLOW)
-			return false;
-
-		CSI_RplBroadcastManager broadcast = CSI_RplBroadcastManager.GetInstance();
-		CSI_PlayerDataManager players = CSI_PlayerDataManager.GetInstance();
-		if (!broadcast || !players || !players.GetPlayerData(playerId))
-			return false;
-
-		broadcast.UpdatePlayerColorTeam(playerId, team);
-		return true;
 	}
 }
 
@@ -60,25 +39,40 @@ modded class CSI_PlayerSettings
 	}
 }
 
-//! CSI's stock server RPC accepts a target ID without checking the requesting controller.
-modded class CSI_RplToAuthorityManager
+//! Reserve a separate range for additional CSI presets. The four stock teams
+//! retain their native accessibility palettes and wire values.
+modded enum CSI_EColorTeam
 {
-	//------------------------------------------------------------------------------------------------
-	override protected void RpcAsk_UpdatePlayerColorTeam(PlayerId playerID, CSI_EColorTeam colorTeam)
-	{
-		ScriptComponent lobby = GCC_SlotTeamAdapter.GetLobby();
-		if (lobby)
-		{
-			PlayerController requester = PlayerController.Cast(GetOwner());
-			if (!requester)
-				return;
+	GCC_WHITE = 1000,
+	GCC_AMBER = 1001,
+	GCC_ORANGE = 1002,
+	GCC_CYAN = 1006,
+	GCC_PINK = 1007,
+	GCC_PURPLE = 1008,
+	GCC_GRAY = 1009,
+	GCC_LIGHT_YELLOW = 1011,
+	GCC_LIME = 1012,
+	GCC_LIGHT_GREEN = 1013,
+	GCC_TEAL = 1014,
+	GCC_LIGHT_BLUE = 1015,
+	GCC_LAVENDER = 1016,
+	GCC_LIGHT_RED = 1017,
+	GCC_LIGHT_PINK = 1018,
+	GCC_BROWN = 1019
+}
 
-			bool accepted;
-			GetGame().GetScriptModule().Call(lobby, "TrySetPlayerTeam", false, accepted, requester.GetPlayerId(), playerID, colorTeam);
-			if (!accepted)
-				return;
+//! CSI has no per-team palette provider. Roster, radar and tags all call this resolver.
+modded class CSI_ColorPresets
+{
+	static override Color GetColorTeamColor(CSI_EColorTeam colorTeam, int teamSet, int noTeamPreset, int opacity = 255)
+	{
+		if (colorTeam >= CSI_EColorTeam.GCC_WHITE && colorTeam <= CSI_EColorTeam.GCC_BROWN && GCC_SlotTeamAdapter.GetLobby())
+		{
+			Color tint = GetColor(colorTeam - 1000);
+			tint.SetA(opacity / 255.0);
+			return tint;
 		}
 
-		super.RpcAsk_UpdatePlayerColorTeam(playerID, colorTeam);
+		return super.GetColorTeamColor(colorTeam, teamSet, noTeamPreset, opacity);
 	}
 }
