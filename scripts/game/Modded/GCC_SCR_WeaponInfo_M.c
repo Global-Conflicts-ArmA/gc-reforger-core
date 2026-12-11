@@ -9,6 +9,13 @@ modded class SCR_WeaponInfo
 	protected float m_fGCCMagazineTime;
 	protected float m_fGCCFireModeTime;
 	protected float m_fGCCZeroingTime;
+	protected float m_fGCCDeviceTime;
+	protected SCR_InfoDisplay m_GCCDeviceDisplay;
+	protected Widget m_wGCCDeviceContent;
+	protected static const ref array<string> GCC_DEVICE_ACTIONS = {
+		"RHS_LaserDeviceToggle", "RHS_LaserDeviceCycle", "RHS_LaserDeviceHold",
+		"RHS_LightDeviceToggle", "RHS_LightDeviceCycle", "RHS_LightDeviceHold", "RHS_WeaponDeviceSelect"
+	};
 
 	override protected void DisplayStartDraw(IEntity owner)
 	{
@@ -30,6 +37,15 @@ modded class SCR_WeaponInfo
 			m_GCCWeaponInput.AddActionListener("CharacterNextFireMode", EActionTrigger.DOWN, GCC_OnFireModePressed);
 			m_GCCWeaponInput.AddActionListener("WeaponZeroing", EActionTrigger.VALUE, GCC_OnZeroingInput);
 			m_GCCWeaponInput.AddActionListener("WeaponZeroingADS", EActionTrigger.VALUE, GCC_OnZeroingInput);
+			// RHS lives on the player controller, independently of this character panel.
+			typename deviceType = "RHS_WeaponDeviceDisplay".ToType();
+			SCR_HUDManagerComponent hud = SCR_HUDManagerComponent.GetHUDManager();
+			if (deviceType && hud)
+			{
+				m_GCCDeviceDisplay = hud.FindInfoDisplay(deviceType);
+				foreach (string action : GCC_DEVICE_ACTIONS)
+					m_GCCWeaponInput.AddActionListener(action, EActionTrigger.DOWN, GCC_OnDeviceInput);
+			}
 		}
 	}
 
@@ -37,12 +53,19 @@ modded class SCR_WeaponInfo
 	{
 		if (m_GCCWeaponInput)
 		{
+			foreach (string action : GCC_DEVICE_ACTIONS)
+				m_GCCWeaponInput.RemoveActionListener(action, EActionTrigger.DOWN, GCC_OnDeviceInput);
 			m_GCCWeaponInput.RemoveActionListener("CharacterReload", EActionTrigger.DOWN, GCC_OnReloadPressed);
 			m_GCCWeaponInput.RemoveActionListener("CharacterNextFireMode", EActionTrigger.DOWN, GCC_OnFireModePressed);
 			m_GCCWeaponInput.RemoveActionListener("WeaponZeroing", EActionTrigger.VALUE, GCC_OnZeroingInput);
 			m_GCCWeaponInput.RemoveActionListener("WeaponZeroingADS", EActionTrigger.VALUE, GCC_OnZeroingInput);
 			m_GCCWeaponInput = null;
 		}
+		if (m_wGCCDeviceContent)
+			GCC_SetIndicatorOpacity(m_wGCCDeviceContent, 1);
+		m_wGCCDeviceContent = null;
+		m_GCCDeviceDisplay = null;
+		m_fGCCDeviceTime = 0;
 		super.DisplayStopDraw(owner);
 	}
 
@@ -65,6 +88,9 @@ modded class SCR_WeaponInfo
 
 	protected void GCC_HideWeaponPanel()
 	{
+		m_fGCCDeviceTime = 0;
+		if (m_wGCCDeviceContent)
+			GCC_SetIndicatorOpacity(m_wGCCDeviceContent, 0);
 		m_fGCCMagazineTime = 0;
 		m_fGCCFireModeTime = 0;
 		m_fGCCZeroingTime = 0;
@@ -97,6 +123,31 @@ modded class SCR_WeaponInfo
 	protected void GCC_OnReloadPressed()
 	{
 		GCC_ShowWeaponIndicator(EWeaponFeature.MAGAZINE);
+	}
+
+	protected void GCC_OnDeviceInput()
+	{
+		if (!m_wGCCDeviceContent || !m_WeaponState || GCC_IsBrowsing())
+			return;
+
+		m_fGCCDeviceTime = GCC_INDICATOR_HOLD_SECONDS;
+		GCC_SetIndicatorOpacity(m_wGCCDeviceContent, 1);
+	}
+
+	protected void GCC_UpdateDeviceIndicator(float timeSlice)
+	{
+		// RHS writes its root opacity on every update. Fade only the inner
+		// container and rebind when the controller recreates its layout.
+		if (!m_wGCCDeviceContent && m_GCCDeviceDisplay)
+		{
+			Widget root = m_GCCDeviceDisplay.GetRootWidget();
+			if (root)
+				m_wGCCDeviceContent = root.FindAnyWidget("Content");
+			if (m_wGCCDeviceContent)
+				GCC_SetIndicatorOpacity(m_wGCCDeviceContent, 0);
+		}
+		if (m_wGCCDeviceContent)
+			GCC_UpdateIndicator(m_fGCCDeviceTime, timeSlice, m_wGCCDeviceContent);
 	}
 
 	protected void GCC_OnFireModePressed()
@@ -161,6 +212,7 @@ modded class SCR_WeaponInfo
 
 		// Stock event handlers still update the readouts. Only explicit input may reveal the panel.
 		m_eWeaponStateEvent = EWeaponFeature.NONE;
+		GCC_UpdateDeviceIndicator(timeSlice);
 		if (!m_Widgets || !m_Widgets.m_wWeaponInfoPanel.IsVisible())
 			return;
 		if (!m_WeaponState || GCC_IsBrowsing())

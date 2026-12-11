@@ -69,9 +69,48 @@ modded class SCR_WeaponSwitchingBaseUI
 	}
 }
 
+// The stock context owns countdowns and rearming when a hint becomes unavailable.
+modded class SCR_AvailableActionContext
+{
+	void GCC_LimitRhsHint()
+	{
+		switch (m_sAction)
+		{
+			case "RHS_HearingProtectionCycle":
+			case "RHS_LightDeviceToggle":
+			case "RHS_LightDeviceCycle":
+			case "RHS_LightDeviceHold":
+			case "RHS_LaserDeviceToggle":
+			case "RHS_LaserDeviceCycle":
+			case "RHS_LaserDeviceHold":
+			case "RHS_WeaponDeviceSelect":
+			case "RHS_CharacterNightVisionAction":
+			case "RHS_CharacterToggleNVGIlluminator":
+			case "RHS_CharacterGainControllAction":
+			case "RHS_CharacterGainResetAction":
+				if (m_iTimeForHide <= 0 || m_iTimeForHide > 2000)
+				{
+					m_iTimeForHide = 2000;
+					ResetTimers();
+				}
+				break;
+		}
+	}
+}
+
 // Filter the resolved hints so controller and mod-pack variants use the same HUD policy.
 modded class SCR_AvailableActionsDisplay
 {
+	override event void DisplayInit(IEntity owner)
+	{
+		super.DisplayInit(owner);
+		foreach (SCR_AvailableActionContext hint : m_aActions)
+		{
+			if (hint)
+				hint.GCC_LimitRhsHint();
+		}
+	}
+
 	override protected int GetAvailableActions(notnull SCR_AvailableActionsConditionData data, array<ref SCR_AvailableActionContext> inActions, out array<SCR_AvailableActionContext> outActions, float timeSlice)
 	{
 		int count = super.GetAvailableActions(data, inActions, outActions, timeSlice);
