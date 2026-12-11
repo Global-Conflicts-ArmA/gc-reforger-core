@@ -57,10 +57,23 @@ modded class CSI_Radar
 		foreach (int id, CSI_Icon departing : m_mGCC_Departing)
 			GCC_PositionFade(departing);
 		m_fGCC_CheckIn -= timeSlice;
-		if (m_fGCC_CheckIn > 0)
+		if (m_fGCC_CheckIn <= 0)
+		{
+			m_fGCC_CheckIn = GCC_CONTACT_CHECK_SECONDS;
+			GCC_UpdateRing();
+		}
+
+		// CSI rewrites the local marker every frame. Follow the animated ring
+		// between contact checks, except when the marker identifies a vehicle seat.
+		if (m_mRadarIcons.IsEmpty() || (m_VehicleOutline && m_VehicleOutline.IsShown()))
 			return;
-		m_fGCC_CheckIn = GCC_CONTACT_CHECK_SECONDS;
-		GCC_UpdateRing();
+		CSI_Icon localIcon = m_mRadarIcons.Get(SCR_PlayerController.GetLocalPlayerId());
+		if (!localIcon || !localIcon.GetRootWidget())
+			return;
+		float opacity = m_fGCC_MaxOpacity;
+		if (m_GCC_Ring)
+			opacity = m_GCC_Ring.GetOpacity();
+		localIcon.GetRootWidget().SetOpacity(opacity);
 	}
 
 	// CSI has already positioned the icons and evaluated range and field of view.
@@ -190,13 +203,15 @@ modded class CSI_Radar
 			m_GCC_Group.GCC_SetContacts(m_aGCC_Contacts);
 			m_GCC_Group.GCC_FollowContacts(m_mRadarIcons);
 		}
-		if (!m_GCC_Ring || maxOpacity == m_fGCC_MaxOpacity)
+		if (maxOpacity == m_fGCC_MaxOpacity)
+			return;
+		m_fGCC_MaxOpacity = maxOpacity;
+		if (!m_GCC_Ring)
 			return;
 		if (maxOpacity > 0)
 			GCC_CSI_HudFade.FollowContact(m_GCC_Ring, maxOpacity);
 		else
 			GCC_CSI_HudFade.To(m_GCC_Ring, maxOpacity);
-		m_fGCC_MaxOpacity = maxOpacity;
 	}
 
 	// Core also loads without Lobby. Resolve its opt-in types once per HUD.
@@ -207,7 +222,7 @@ modded class CSI_Radar
 	override protected void RemoveRadarIcon(PlayerId playerID)
 	{
 		CSI_Icon icon = m_mRadarIcons.Get(playerID);
-		if (!icon || !icon.GetRootWidget() || icon.GetRootWidget().GetOpacity() <= 0)
+		if (playerID == SCR_PlayerController.GetLocalPlayerId() || !icon || !icon.GetRootWidget() || icon.GetRootWidget().GetOpacity() <= 0)
 		{
 			super.RemoveRadarIcon(playerID);
 			return;
