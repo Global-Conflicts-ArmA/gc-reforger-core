@@ -1,0 +1,34 @@
+FrameWidgetClass {
+ {
+  VerticalLayoutWidgetClass "{5D56BA46E7717DBF}" {
+   Prefab "{5D56BA46E7717DBF}"
+   Slot FrameWidgetSlot "{5D56BA46E7717D6A}" {
+    Anchor 0.5 0.2 0.5 0.2
+    PositionY -16.8
+    OffsetTop -16.8
+    OffsetBottom -13.2
+   }
+   {
+    TextWidgetClass "{656712B02ED96B7F}" {
+     Prefab "{656712B02ED96B7F}"
+     "Is Visible" 0
+    }
+    TextWidgetClass "{5D269372DA54B302}" {
+     Prefab "{5D269372DA54B302}"
+     "Is Visible" 0
+    }
+    HorizontalLayoutWidgetClass "{627C693E4DB046B0}" {
+     Prefab "{627C693E4DB046B0}"
+     {
+      TextWidgetClass "{5D56BA46CC7AEBEB}" {
+       Prefab "{5D56BA46CC7AEBEB}"
+       Slot LayoutSlot "{5D56BA46CC7AE802}" {
+        Padding 2 0 2 0
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

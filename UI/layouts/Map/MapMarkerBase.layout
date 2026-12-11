@@ -19,7 +19,7 @@ FrameWidgetClass {
       Padding 50 -38 -150 -5
       FillWeight 1
      }
-     Text "1st squad breach"
+     Text ""
      "Horizontal Alignment" Left
      FontProperties FontProperties "{5D2693726AAD1299}" {
      }
