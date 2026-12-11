@@ -1,7 +1,6 @@
 modded class SCR_WeaponInfo
 {
 	protected const float GCC_INDICATOR_HOLD_SECONDS = 2.0;
-	protected const float GCC_RELOAD_HOLD_SECONDS = 3.0;
 
 	[Attribute("0", UIWidgets.CheckBox, "Show each weapon readout briefly after its corresponding input.")]
 	protected bool m_bGCCUseTimedWeaponIndicators;
@@ -192,7 +191,7 @@ modded class SCR_WeaponInfo
 		switch (feature)
 		{
 			case EWeaponFeature.MAGAZINE:
-				m_fGCCMagazineTime = GCC_RELOAD_HOLD_SECONDS;
+				m_fGCCMagazineTime = GCC_INDICATOR_HOLD_SECONDS;
 				GCC_SetIndicatorOpacity(m_Widgets.m_wMagazineIndicator, 1);
 				GCC_SetIndicatorOpacity(m_Widgets.m_wMagCount, 1);
 				break;
@@ -251,7 +250,19 @@ modded class SCR_WeaponInfo
 			return;
 		}
 
-		GCC_UpdateIndicator(m_fGCCMagazineTime, timeSlice, m_Widgets.m_wMagazineIndicator, m_Widgets.m_wMagCount);
+		// Only extend a display opened by input. Start the full fade delay when reloading ends.
+		if (m_fGCCMagazineTime > 0)
+		{
+			ChimeraCharacter character = ChimeraCharacter.Cast(owner);
+			CharacterControllerComponent controller;
+			if (character)
+				controller = character.GetCharacterController();
+
+			if (controller && controller.IsReloading())
+				m_fGCCMagazineTime = GCC_INDICATOR_HOLD_SECONDS;
+			else
+				GCC_UpdateIndicator(m_fGCCMagazineTime, timeSlice, m_Widgets.m_wMagazineIndicator, m_Widgets.m_wMagCount);
+		}
 		GCC_UpdateIndicator(m_fGCCFireModeTime, timeSlice, m_Widgets.m_wFiremode);
 		GCC_UpdateIndicator(m_fGCCZeroingTime, timeSlice, m_Widgets.m_wZeroing);
 		if (m_Widgets.m_wMagazineIndicator.GetOpacity() == 0 && m_Widgets.m_wFiremode.GetOpacity() == 0 && m_Widgets.m_wZeroing.GetOpacity() == 0)
