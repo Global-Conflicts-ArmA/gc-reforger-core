@@ -93,8 +93,20 @@ modded class SCR_WeaponInfo
 		if (m_WeaponState)
 			previous = m_WeaponState.m_Weapon;
 		super.OnWeaponChanged(weapon, prevWeapon);
-		if (m_GCCWeaponInput && (!m_WeaponState || previous != m_WeaponState.m_Weapon))
-			GCC_HideWeaponPanel();
+		if (!m_GCCWeaponInput || (m_WeaponState && previous == m_WeaponState.m_Weapon))
+			return;
+
+		GCC_HideWeaponPanel();
+		// Two successive items can share the same active hint contexts.
+		if (!m_GCCDeviceDisplay || !m_WeaponState || !m_WeaponState.m_Weapon)
+			return;
+
+		SCR_HUDManagerComponent hud = SCR_HUDManagerComponent.GetHUDManager();
+		if (!hud)
+			return;
+		SCR_AvailableActionsDisplay hints = SCR_AvailableActionsDisplay.Cast(hud.FindInfoDisplay(SCR_AvailableActionsDisplay));
+		if (hints)
+			hints.GCC_ResetRhsHints(true);
 	}
 
 	override protected void DisplayOnSuspended()

@@ -72,11 +72,19 @@ modded class SCR_WeaponSwitchingBaseUI
 // The stock context owns countdowns and rearming when a hint becomes unavailable.
 modded class SCR_AvailableActionContext
 {
-	void GCC_LimitRhsHint()
+	void GCC_ResetRhsHint(bool equipmentChanged)
 	{
 		switch (m_sAction)
 		{
 			case "RHS_HearingProtectionCycle":
+			case "RHS_CharacterNightVisionAction":
+			case "RHS_CharacterToggleNVGIlluminator":
+			case "RHS_CharacterGainControllAction":
+			case "RHS_CharacterGainResetAction":
+				if (equipmentChanged)
+					return;
+				break;
+			case "RHS_CharacterOpenRadial":
 			case "RHS_LightDeviceToggle":
 			case "RHS_LightDeviceCycle":
 			case "RHS_LightDeviceHold":
@@ -84,17 +92,14 @@ modded class SCR_AvailableActionContext
 			case "RHS_LaserDeviceCycle":
 			case "RHS_LaserDeviceHold":
 			case "RHS_WeaponDeviceSelect":
-			case "RHS_CharacterNightVisionAction":
-			case "RHS_CharacterToggleNVGIlluminator":
-			case "RHS_CharacterGainControllAction":
-			case "RHS_CharacterGainResetAction":
-				if (m_iTimeForHide <= 0 || m_iTimeForHide > 2000)
-				{
-					m_iTimeForHide = 2000;
-					ResetTimers();
-				}
 				break;
+			default:
+				return;
 		}
+
+		m_iTimeToShow = 0;
+		m_iTimeForHide = 5000;
+		ResetTimers();
 	}
 }
 
@@ -104,10 +109,15 @@ modded class SCR_AvailableActionsDisplay
 	override event void DisplayInit(IEntity owner)
 	{
 		super.DisplayInit(owner);
+		GCC_ResetRhsHints(false);
+	}
+
+	void GCC_ResetRhsHints(bool equipmentChanged)
+	{
 		foreach (SCR_AvailableActionContext hint : m_aActions)
 		{
 			if (hint)
-				hint.GCC_LimitRhsHint();
+				hint.GCC_ResetRhsHint(equipmentChanged);
 		}
 	}
 
@@ -125,7 +135,7 @@ modded class SCR_AvailableActionsDisplay
 			// Other contextual hints share the weapon-switching binding.
 			bool openQuickSlots = action == "Inventory_WeaponSwitching" && outActions[i].GetUIName() == "#AR-ControlsHint_OpenQuickSlot";
 			bool numberedSlotHint = numberedSelection && (action == "CharacterUnequipItem" || action == "CharacterDropItem");
-			if (openQuickSlots || numberedSlotHint || action == "CharacterInspect" || action == "CharacterSprintToggle" || action == "RHS_CharacterOpenRadial")
+			if (openQuickSlots || numberedSlotHint || action == "CharacterInspect" || action == "CharacterSprintToggle")
 				outActions.RemoveOrdered(i);
 		}
 		return outActions.Count();
