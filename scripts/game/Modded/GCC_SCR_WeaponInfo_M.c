@@ -1,6 +1,7 @@
 modded class SCR_WeaponInfo
 {
 	protected const float GCC_INDICATOR_HOLD_SECONDS = 2.0;
+	protected const float GCC_POST_RELOAD_HOLD_SECONDS = 1.0;
 
 	[Attribute("0", UIWidgets.CheckBox, "Show each weapon readout briefly after its corresponding input.")]
 	protected bool m_bGCCUseTimedWeaponIndicators;
@@ -259,7 +260,7 @@ modded class SCR_WeaponInfo
 				controller = character.GetCharacterController();
 
 			if (controller && controller.IsReloading())
-				m_fGCCMagazineTime = GCC_INDICATOR_HOLD_SECONDS;
+				m_fGCCMagazineTime = GCC_POST_RELOAD_HOLD_SECONDS;
 			else
 				GCC_UpdateIndicator(m_fGCCMagazineTime, timeSlice, m_Widgets.m_wMagazineIndicator, m_Widgets.m_wMagCount);
 		}
