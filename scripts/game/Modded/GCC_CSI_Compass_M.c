@@ -1,39 +1,44 @@
-modded class CSI_Compass
+modded class CSI_HUD
 {
-	ImageWidget GCC_GetRing()
+	// Keep the normal HUD visible without changing the user's saved CSI profile.
+	override protected void OnSettingsUpdate()
 	{
-		return m_wCompass;
-	}
-
-	static void GCC_ApplyRadarRing(ImageWidget dial, TextWidget bearing, bool visible, int colorPreset)
-	{
-		// The bearing's layout slot keeps the radar square.
-		if (bearing)
-			bearing.SetText("");
-		if (!dial)
-			return;
-
-		dial.LoadImageTexture(0, "{831B6FC420EDA708}UI/Icons/GC_RadarRing.edds");
-		dial.SetColor(CSI_ColorPresets.GetColor(colorPreset));
-		dial.SetVisible(visible);
-	}
-
-	override void ApplySettings()
-	{
-		if (m_SettingsManager)
-			GCC_ApplyRadarRing(m_wCompass, m_wBearing, m_SettingsManager.GetSettingBool(CSI_GameSettings.COMPASS_VISIBLE), m_SettingsManager.GetSettingInt(CSI_GameSettings.COMPASS_COLOR));
-	}
-
-	// Only the original compass artwork and bearing text need yaw updates.
-	override void Update()
-	{
+		super.OnSettingsUpdate();
+		m_bAutoHide = false;
 	}
 }
 
-modded class CSI_SettingInfoHudExamples
+modded class CSI_HUDSystem
 {
-	override protected void UpdateCompass()
+	protected bool m_bGCC_CrewSeat;
+
+	// CSI calls this for possession, entry, seat changes and exit.
+	override protected void UpdateLocalVehicleState(BaseCompartmentSlot compartment)
 	{
-		CSI_Compass.GCC_ApplyRadarRing(m_wCompassImage, m_wBearing, GetValue(CSI_GameSettings.COMPASS_VISIBLE), GetValue(CSI_GameSettings.COMPASS_COLOR));
+		super.UpdateLocalVehicleState(compartment);
+		m_bGCC_CrewSeat = compartment && GetLocalVehicle()
+			&& SCR_BaseCompartmentManagerComponent.CREW_COMPARTMENT_TYPES.Contains(compartment.GetType());
+	}
+
+	//------------------------------------------------------------------------------------------------
+	bool GCC_IsInCrewSeat()
+	{
+		return m_bGCC_CrewSeat;
+	}
+}
+
+modded class CSI_Compass
+{
+	// CSI already rotates the stock dial and formats the current camera yaw in degrees.
+	override void Update()
+	{
+		m_bBearingVisible = m_HUDSystem && m_HUDSystem.GCC_IsInCrewSeat();
+		if (!m_bBearingVisible && m_wBearing && m_iStoredBearing != -1)
+		{
+			m_wBearing.SetText("");
+			m_iStoredBearing = -1;
+		}
+
+		super.Update();
 	}
 }
