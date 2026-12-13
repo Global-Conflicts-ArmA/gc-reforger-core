@@ -3,13 +3,6 @@ SCR_PlayerController {
  components {
   SCR_HUDManagerComponent "{2FDC275D9EBCDB8B}" {
    InfoDisplays {
-    SCR_ScreenEffectsManager "{5AF2CE6B10209B7D}" {
-     InfoDisplays {
-      SCR_WeaponSwitchingBaseUI "{5EA29D86E6C21D17}" {
-       m_bGCCNumberHoldShowsBar 1
-      }
-     }
-    }
     SCR_VonDisplay "{5214DC4699840218}" {
      m_bShowEnemyNames 0
     }
