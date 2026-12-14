@@ -20,6 +20,127 @@ FrameWidgetClass : "{E81F33FD5F8C893B}UI/layouts/Menus/PauseMenu/pauseMenu.layou
          Texture "{F6E6F3624F06FF4F}UI/Icons/GC_Banner.edds"
          Size 300 153
         }
+        HorizontalLayoutWidgetClass "{6708941EE52854E9}" {
+         Name "HorizontalLayout0"
+         Slot LayoutSlot "{65F0EA940886541C}" {
+          HorizontalAlign 1
+          VerticalAlign 3
+          Padding 0 10 0 0
+         }
+         Color 1 1 1 0
+         {
+          ButtonWidgetClass "{6708941EE5282F2B}" {
+           Name "DiscordButton"
+           Slot LayoutSlot "{65F0DBDA4588A7D5}" {
+            HorizontalAlign 1
+            Padding 0 0 25 0
+           }
+           Color 1 1 1 0
+           components {
+            SCR_BrowserLinkComponent "{65F0DBD9483FDF63}" {
+             m_sAddress "https://discord.globalconflicts.net/ "
+             m_bIsURL 1
+            }
+            SCR_ButtonTextComponent "{65F0DBD9509F25C1}" {
+             m_bMouseOverToFocus 1
+             m_BackgroundDefault 0 0 0 1
+             m_BackgroundHovered 0 0 0 1
+             m_BackgroundSelected 0 0 0 1
+             m_BackgroundSelectedHovered 0 0 0 1
+             m_BackgroundClicked 0 0 0 1
+             m_bShowBorderOnFocus 0
+             m_bShowBackgroundOnFocus 1
+             m_bShowBorderOnHover 1
+             m_sText "Discord"
+            }
+            SCR_ModularButtonComponent "{65F0DBD95BB7B863}" {
+            }
+           }
+           {
+            ImageWidgetClass "{6708941EE5282F2A}" {
+             Name "Image0"
+             Slot ButtonWidgetSlot "{65F0EA94088654D0}" {
+             }
+             Texture "{E07EB01521813891}UI/Icons/discord.edds"
+             Size 48 48
+            }
+           }
+          }
+          ButtonWidgetClass "{6708941EE5282F2D}" {
+           Name "YoutubeButton"
+           Slot LayoutSlot "{65F0DBDA4588A7D5}" {
+            HorizontalAlign 1
+            Padding 0 0 25 0
+           }
+           Color 1 1 1 0
+           components {
+            SCR_BrowserLinkComponent "{65F0DBD9483FDF63}" {
+             m_sAddress "https://www.youtube.com/c/GlobalConflicts_ "
+             m_bIsURL 1
+            }
+            SCR_ButtonTextComponent "{65F0DBD9509F25C1}" {
+             m_bMouseOverToFocus 1
+             m_BackgroundDefault 0 0 0 1
+             m_BackgroundHovered 0 0 0 1
+             m_BackgroundSelected 0 0 0 1
+             m_BackgroundSelectedHovered 0 0 0 1
+             m_BackgroundClicked 0 0 0 1
+             m_bShowBorderOnFocus 0
+             m_bShowBackgroundOnFocus 1
+             m_bShowBorderOnHover 1
+             m_sText "Discord"
+            }
+            SCR_ModularButtonComponent "{65F0DBD95BB7B863}" {
+            }
+           }
+           {
+            ImageWidgetClass "{6708941EE529EC30}" {
+             Name "Image0"
+             Slot ButtonWidgetSlot "{65F0DBDD75081D0A}" {
+             }
+             Texture "{535A6A3524DCFB69}UI/Icons/youtube.edds"
+             Size 56 48
+            }
+           }
+          }
+          ButtonWidgetClass "{6708941EE529EC31}" {
+           Name "XButton"
+           Slot LayoutSlot "{65F0DBDA4588A7D5}" {
+            HorizontalAlign 1
+           }
+           Color 1 1 1 0
+           components {
+            SCR_BrowserLinkComponent "{65F0DBD9483FDF63}" {
+             m_sAddress "https://twitter.com/Globe_conflicts"
+             m_bIsURL 1
+            }
+            SCR_ButtonTextComponent "{65F0DBD9509F25C1}" {
+             m_bMouseOverToFocus 1
+             m_BackgroundDefault 0 0 0 1
+             m_BackgroundHovered 0 0 0 1
+             m_BackgroundSelected 0 0 0 1
+             m_BackgroundSelectedHovered 0 0 0 1
+             m_BackgroundClicked 0 0 0 1
+             m_bShowBorderOnFocus 0
+             m_bShowBackgroundOnFocus 1
+             m_bShowBorderOnHover 1
+             m_sText "Discord"
+            }
+            SCR_ModularButtonComponent "{65F0DBD95BB7B863}" {
+            }
+           }
+           {
+            ImageWidgetClass "{6708941EE529AB7E}" {
+             Name "Image0"
+             Slot ButtonWidgetSlot "{65F0DBDD75081D0A}" {
+             }
+             Texture "{4C28CDD94B52B8C6}UI/Icons/x.edds"
+             Size 48 48
+            }
+           }
+          }
+         }
+        }
        }
       }
       ButtonWidgetClass "{5CD890A87968D2AB}" {
