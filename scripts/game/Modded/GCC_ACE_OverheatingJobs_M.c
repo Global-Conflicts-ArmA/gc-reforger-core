@@ -1,3 +1,20 @@
+//! ACE Dev 1.5.42 raises a VM exception before applying its own defaults
+//! for an empty lookup. This runs once per prefab during shared data init.
+modded class ACE_Overheating_BarrelComponentClass
+{
+	override protected void GetBulletProperties(MuzzleComponent muzzle, out float bulletMass, out float initialBulletSpeed)
+	{
+		if (ACE_BulletTools.GetDefaultResourceNamesFromMuzzle(muzzle).IsEmpty())
+		{
+			bulletMass = FALLBACK_BULLET_MASS;
+			initialBulletSpeed = FALLBACK_INITIAL_BULLET_SPEED;
+			return;
+		}
+
+		super.GetBulletProperties(muzzle, bulletMass, initialBulletSpeed);
+	}
+}
+
 //! ACE dev constructs the context before checking IsValid. Keep its startup
 //! queue intact and reject incomplete data when the scheduler drains it.
 //! Remove these guards once the upstream checks ship in ACE Overheating Dev.
