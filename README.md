@@ -33,3 +33,15 @@ Use GC Workshop to load/download the full collection. Workshop dependencies are
 updated through the game's native dependency actions; Core runs no updater.
 This branch uses the Dev identity `623555110E2B2CA1`; published release packages
 are separate and are not changed by editing this checkout.
+
+## Optional Chungus Core compatibility
+
+Package [Global Conflicts Chungus Compatibility Dev](integrations/ChungusCore/addon.gproj)
+as a separate addon. Include it in the server mod list for missions using
+Chungus Core (`66D6340C1D565C98`). It depends on GC Core Dev and Chungus Core.
+Leave it out of missions without Chungus Core. Loading GC Core alone does
+not activate the fix.
+
+The companion skips the custom bolt-action HUD when magazine capacity is
+outside 1–128 rounds. This prevents the unresolved value of 65,535 from
+creating two widgets per round. Ammo counts and reload logic are unchanged.

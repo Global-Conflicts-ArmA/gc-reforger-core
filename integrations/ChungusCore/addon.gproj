@@ -1,0 +1,10 @@
+GameProject {
+ ID "GlobalConflictsChungusCompatDev"
+ GUID "A8467156EDA14656"
+ TITLE "Global Conflicts Chungus Compatibility Dev"
+ Dependencies {
+  "58D0FB3206B6F859"
+  "623555110E2B2CA1"
+  "66D6340C1D565C98"
+ }
+}
