@@ -16,13 +16,13 @@ Alongside Arma Reforger, Core requires:
 - **ACE All in One Dev** (`65AD7BE594439A52`), the official collection of ACE Dev
   modules. It includes ACE Core Dev and ACE Medical Core Dev
   (`6586079789278413`), along with pointing, captives, overheating and the other
-  ACE systems. We use this single umbrella requirement rather than maintaining
-  individual ACE dependency entries across GC projects.
+  ACE systems.
+- **ACE Wirecutters Dev** (`6A6B47EE931B1A21`) and **ACE Medical AI Dev**
+  (`6A1AF6DD9938A580`) supplement All in One Dev 1.5.44.
 - **CSI**, for GC's HUD customizations, including the compass, squad roster and radar.
 
-ACE's collection owns the exact module list; GC inherits its Dev dependencies.
-This intentionally loads the full ACE Dev suite, including modules beyond the
-specific ACE features Core modifies.
+ACE RHS Compat Dev (`69D0C0E789FF456C`) requires RHS Status Quo. Keep it in
+the full authoring collection and select it at launch for RHS missions only.
 
 Equipment, weapon, mortar, vehicle and unit overrides now belong to GC Units.
 Worlds, mission headers and terrain-specific data belong to GC Missions.
