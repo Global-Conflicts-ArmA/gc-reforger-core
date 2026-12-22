@@ -6,7 +6,8 @@ modded class SCR_AvailableActionContext
 		// Match individual HUD prompts because other hints share their bindings.
 		if (m_sTag == "INSPECT_CURRENTLY_HELD_ITEM" ||
 			m_sTag == "CHARACTER_SPRINT_PERSISTENT" ||
-			m_sTag == "QUICKSLOT_OPEN")
+			m_sTag == "QUICKSLOT_OPEN" ||
+			m_sAction == "Pronto_LockHold")
 		{
 			m_bEnabled = false;
 			return;
