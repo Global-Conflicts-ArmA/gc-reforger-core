@@ -9,6 +9,15 @@ CSI and ACE. GC Lobby owns its game-mode phases, role claims and spectator
 bodies. When a customization needs Lobby state, Core reads that state when
 Lobby is present and implements the third-party behavior here.
 
+## Optional GC Suppression integration
+
+With GC Suppression builds that define `GC_SUPPRESSION_ENABLE_API`, Core
+restricts suppression in GC Lobby to a living player controlling a playable
+character during GAME. Core checks the current phase and possession when
+suppression runs. It never changes the client's explicit `SetEnabled` choice.
+Outside GC Lobby the original switch applies, with spectator exclusion for
+Playable Selector when present. Older Suppression builds retain their own behavior.
+
 ## Direct requirements
 
 Alongside Arma Reforger, Core requires:
