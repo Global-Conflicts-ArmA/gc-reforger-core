@@ -1,3 +1,45 @@
+// Track each master separately so changes to one slider never overwrite the other.
+class GCC_UnconsciousAudioChannel
+{
+	private int m_iMaster;
+	private float m_fOriginal;
+	private float m_fLast;
+	private bool m_bActive;
+
+	//------------------------------------------------------------------------------------------------
+	void GCC_UnconsciousAudioChannel(int master)
+	{
+		m_iMaster = master;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void Apply(float gain)
+	{
+		float current = AudioSystem.GetMasterVolume(m_iMaster);
+		if (!m_bActive || !float.AlmostEqual(current, m_fLast))
+			m_fOriginal = current;
+
+		float level = m_fOriginal * gain;
+		if (AudioSystem.SetMasterVolume(m_iMaster, level))
+		{
+			m_fLast = level;
+			m_bActive = true;
+		}
+	}
+
+	//------------------------------------------------------------------------------------------------
+	void Restore()
+	{
+		if (!m_bActive)
+			return;
+
+		if (float.AlmostEqual(AudioSystem.GetMasterVolume(m_iMaster), m_fLast))
+			AudioSystem.SetMasterVolume(m_iMaster, m_fOriginal);
+
+		m_bActive = false;
+	}
+}
+
 modded class SCR_UnconsciousScreenEffect
 {
 	private static const float UA_CLOSED_GAIN = 0;
@@ -11,8 +53,8 @@ modded class SCR_UnconsciousScreenEffect
 	private static const float UA_INITIAL_BLACKOUT_SECONDS = 1.25;
 	private static const float UA_OPEN_SECONDS = 1.5;
 
-	private float m_fUAOriginal;
-	private float m_fUALast;
+	private ref GCC_UnconsciousAudioChannel m_UASFX = new GCC_UnconsciousAudioChannel(AudioSystem.SFX);
+	private ref GCC_UnconsciousAudioChannel m_UAVoice = new GCC_UnconsciousAudioChannel(AudioSystem.VoiceChat);
 	private bool m_bUAActive;
 	private bool m_bUACycling;
 	private bool m_bUAFilterSuspended;
@@ -28,7 +70,7 @@ modded class SCR_UnconsciousScreenEffect
 		if (!m_wDeath || !m_CharacterController || m_CharacterController.IsDead() || m_bUACycling)
 			return;
 
-		// Drive the existing overlay and the SFX bus from one clock instead of scheduling widget callbacks.
+		// The existing overlay, effects and incoming voice share one clock.
 		AnimateWidget.StopAllAnimations(m_wDeath);
 		m_wDeath.SetMaskProgress(1);
 		m_wDeath.SetVisible(true);
@@ -197,12 +239,9 @@ modded class SCR_UnconsciousScreenEffect
 	//------------------------------------------------------------------------------------------------
 	private void UA_ApplyGain(float gain)
 	{
-		float current = AudioSystem.GetMasterVolume(AudioSystem.SFX);
-		if (!m_bUAActive || !float.AlmostEqual(current, m_fUALast))
-			m_fUAOriginal = current;
-
-		m_fUALast = m_fUAOriginal * gain;
-		m_bUAActive = AudioSystem.SetMasterVolume(AudioSystem.SFX, m_fUALast);
+		m_UASFX.Apply(gain);
+		m_UAVoice.Apply(gain);
+		m_bUAActive = true;
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -211,9 +250,8 @@ modded class SCR_UnconsciousScreenEffect
 		if (!m_bUAActive)
 			return;
 
-		if (float.AlmostEqual(AudioSystem.GetMasterVolume(AudioSystem.SFX), m_fUALast))
-			AudioSystem.SetMasterVolume(AudioSystem.SFX, m_fUAOriginal);
-
+		m_UASFX.Restore();
+		m_UAVoice.Restore();
 		m_bUAActive = false;
 	}
 

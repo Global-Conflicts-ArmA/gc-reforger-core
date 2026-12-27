@@ -13,11 +13,13 @@ Lobby is present and implements the third-party behavior here.
 
 GC Core updates Reforger's existing unconscious overlay using ACE Medical
 Circulation Dev, included in ACE All in One Dev. It changes the local player's
-vision and game effects (SFX) without changing medical state or wake-up timing.
+vision, game effects (SFX) and incoming voice chat without changing medical
+state or wake-up timing.
 Load only one copy of the effect. Leave the standalone Unconscious Audio test
 addon disabled when using this build.
 
-- On incapacitation, vision cuts to black and SFX drop to zero immediately.
+- On incapacitation, vision cuts to black and both SFX and incoming voice
+  chat drop to zero immediately.
   The first blackout lasts 1.25 seconds. Vision and sound then fade in together
   over 10 seconds.
 - The view stays open for 1.5 seconds before fading to black over 10 seconds.
@@ -25,13 +27,13 @@ addon disabled when using this build.
   on average), followed by another 10-second opening.
 - As mean arterial pressure falls from ACE's normal value to its critical
   threshold, up to 3 seconds are added. Each later blackout is capped at
-  3.5 seconds. SFX remain silent throughout every full blackout.
-- Peak SFX gain is 75% of the player's prior level times the square of the
+  3.5 seconds. Both channels stay silent throughout every full blackout.
+- Peak gain on each channel is 75% of its prior level times the square of the
   remaining blood fraction, with a 15% floor on that peak. At 80% blood,
-  the peak is 48%. The game applies its low-pass filter below 50% gain and
-  clears it at 50%, so quieter cycles stay muffled.
-- Waking restores the previous SFX level. Voice chat and music volume
-  settings are untouched.
+  the peak is 48%. The game's low-pass filter muffles incoming voices and
+  effects below 50% gain and clears at 50%, so quieter cycles stay muffled.
+- Waking restores the previous effects and voice levels independently.
+  The effect leaves microphone transmission and music volume unchanged.
 
 ## Optional GC Suppression integration
 
