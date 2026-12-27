@@ -1,0 +1,232 @@
+modded class SCR_UnconsciousScreenEffect
+{
+	private static const float UA_CLOSED_GAIN = 0;
+	private static const float UA_OPEN_GAIN = 0.75;
+	private static const float UA_MIN_OPEN_GAIN = 0.15;
+	private static const float UA_MAX_EXTRA_SECONDS = 3;
+	private static const float UA_MAX_BLACKOUT_SECONDS = 3.5;
+	private static const float UA_CLEAR_GAIN = 0.5;
+	private static const ResourceName UA_AUDIO_VARIABLES = "{A60F08955792B575}Sounds/_SharedData/Variables/GlobalVariables.conf";
+	private static const float UA_FADE_SECONDS = 10;
+	private static const float UA_INITIAL_BLACKOUT_SECONDS = 1.25;
+	private static const float UA_OPEN_SECONDS = 1.5;
+
+	private float m_fUAOriginal;
+	private float m_fUALast;
+	private bool m_bUAActive;
+	private bool m_bUACycling;
+	private bool m_bUAFilterSuspended;
+	private float m_fUAElapsed;
+	private float m_fUABlackout;
+	private float m_fUAGain;
+	private ACE_Medical_VitalsComponent m_UAVitals;
+	private SCR_CharacterBloodHitZone m_UABlood;
+
+	//------------------------------------------------------------------------------------------------
+	protected override void PlayUnconAnim(float speed)
+	{
+		if (!m_wDeath || !m_CharacterController || m_CharacterController.IsDead() || m_bUACycling)
+			return;
+
+		// Drive the existing overlay and the SFX bus from one clock instead of scheduling widget callbacks.
+		AnimateWidget.StopAllAnimations(m_wDeath);
+		m_wDeath.SetMaskProgress(1);
+		m_wDeath.SetVisible(true);
+		m_wDeath.SetOpacity(1);
+		m_UAVitals = ACE_Medical_VitalsComponent.Cast(m_CharacterController.GetOwner().FindComponent(ACE_Medical_VitalsComponent));
+		if (m_DamageManager)
+			m_UABlood = m_DamageManager.GetBloodHitZone();
+
+		m_bUACycling = true;
+		// Enter the first cycle at full closure, bypassing the normal closing fade.
+		m_fUAElapsed = UA_FADE_SECONDS;
+		m_fUABlackout = UA_INITIAL_BLACKOUT_SECONDS;
+		m_fUAGain = UA_CLOSED_GAIN;
+		UA_SetMuffled(true);
+		UA_ApplyGain(m_fUAGain);
+		SCR_LogitechLEDManager.ActivateState(ELogitechLEDState.UNCONSCIOUS);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private void UA_StartCycle()
+	{
+		m_fUAElapsed = 0;
+		m_fUABlackout = 0;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private void UA_RequestPressure()
+	{
+		if (Replication.IsServer() || !m_UAVitals)
+			return;
+
+		PlayerController player = GetGame().GetPlayerController();
+		SCR_ChimeraCharacter patient = SCR_ChimeraCharacter.Cast(m_UAVitals.GetOwner());
+		if (!player || !patient || player.GetControlledEntity() != patient)
+			return;
+
+		ACE_Medical_NetworkComponent network = ACE_Medical_NetworkComponent.Cast(player.FindComponent(ACE_Medical_NetworkComponent));
+		if (network)
+			network.RequestUpdatePatientData(patient);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private float UA_PressureLoss()
+	{
+		if (!m_UAVitals)
+			return 0;
+
+		float pressure = m_UAVitals.GetMeanArterialPressure();
+		if (!Replication.IsServer() && pressure <= 0 && m_UAVitals.GetVitalStateID() != ACE_Medical_EVitalStateID.CARDIAC_ARREST)
+			return 0;
+
+		ACE_Medical_Circulation_Settings settings = ACE_SettingsHelperT<ACE_Medical_Circulation_Settings>.GetModSettings();
+		if (!settings || !settings.m_CriticalThresholds)
+			return 0;
+
+		float normal = settings.m_fDefaultMeanArterialPressureKPA;
+		float range = normal - settings.m_CriticalThresholds.m_fMeanArterialPressureLowKPA;
+		if (range <= 0)
+			return 0;
+
+		return Math.Clamp((normal - pressure) / range, 0, 1);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private float UA_OpenGain()
+	{
+		if (!m_UABlood)
+			return UA_OPEN_GAIN;
+
+		float blood = Math.Clamp(m_UABlood.GetHealthScaled(), 0, 1);
+		return Math.Max(UA_MIN_OPEN_GAIN, UA_OPEN_GAIN * blood * blood);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected override void StopUnconAnim()
+	{
+		m_bUACycling = false;
+		UA_SetMuffled(false);
+		super.StopUnconAnim();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected override void DisplayOnSuspended()
+	{
+		super.DisplayOnSuspended();
+		m_bUAFilterSuspended = true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected override void DisplayOnResumed()
+	{
+		super.DisplayOnResumed();
+		m_bUAFilterSuspended = false;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	// The vanilla mixer smooths the low-pass transition. This variable only controls audio.
+	private void UA_SetMuffled(bool muffled)
+	{
+		if (m_bUAFilterSuspended || !m_CharacterController || m_CharacterController.GetLifeState() != ECharacterLifeState.INCAPACITATED)
+			return;
+
+		ECharacterLifeState mixState = ECharacterLifeState.ALIVE;
+		if (muffled)
+			mixState = ECharacterLifeState.INCAPACITATED;
+
+		if (AudioSystem.GetVariableValue("CharacterLifeState", UA_AUDIO_VARIABLES) != mixState)
+			AudioSystem.SetVariableByName("CharacterLifeState", mixState, UA_AUDIO_VARIABLES);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	override void UpdateEffect(float timeSlice)
+	{
+		super.UpdateEffect(timeSlice);
+
+		if (!m_bUACycling && !m_bUAActive)
+			return;
+
+		if (!m_wDeath || !m_CharacterController || m_CharacterController.IsDead())
+		{
+			m_bUACycling = false;
+			UA_Restore();
+			return;
+		}
+
+		if (!m_bUACycling)
+		{
+			float opacity = m_wDeath.GetOpacity();
+			if (opacity <= 0)
+				UA_Restore();
+			else
+				UA_ApplyGain(Math.Lerp(1, m_fUAGain, opacity));
+
+			return;
+		}
+
+		// Request once near full closure so the server reading stays recent during a long fade.
+		float requestAt = UA_FADE_SECONDS - 1.3;
+		if (m_fUAElapsed < requestAt && m_fUAElapsed + timeSlice >= requestAt)
+			UA_RequestPressure();
+
+		m_fUAElapsed += timeSlice;
+		// Sample once at full closure so pressure fluctuations cannot restart an opening.
+		if (m_fUABlackout == 0 && m_fUAElapsed >= UA_FADE_SECONDS)
+			m_fUABlackout = Math.Min(UA_MAX_BLACKOUT_SECONDS, Math.RandomFloat(0.5, 2.5) + UA_MAX_EXTRA_SECONDS * UA_PressureLoss());
+
+		float reopenAt = UA_FADE_SECONDS + m_fUABlackout;
+		float closed;
+		if (m_fUAElapsed < UA_FADE_SECONDS)
+			closed = m_fUAElapsed / UA_FADE_SECONDS;
+		else if (m_fUAElapsed < reopenAt)
+			closed = 1;
+		else
+			closed = Math.Max(0, 1 - (m_fUAElapsed - reopenAt) / UA_FADE_SECONDS);
+
+		closed = closed * closed * (3 - 2 * closed);
+		m_wDeath.SetMaskProgress(Math.Lerp(UNCONSCIOUS_ALPHAMASK_MIN, 1, closed));
+		m_fUAGain = Math.Lerp(UA_OpenGain(), UA_CLOSED_GAIN, closed);
+		UA_SetMuffled(m_fUAGain < UA_CLEAR_GAIN);
+		UA_ApplyGain(m_fUAGain);
+
+		if (m_fUAElapsed >= reopenAt + UA_FADE_SECONDS + UA_OPEN_SECONDS)
+			UA_StartCycle();
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private void UA_ApplyGain(float gain)
+	{
+		float current = AudioSystem.GetMasterVolume(AudioSystem.SFX);
+		if (!m_bUAActive || !float.AlmostEqual(current, m_fUALast))
+			m_fUAOriginal = current;
+
+		m_fUALast = m_fUAOriginal * gain;
+		m_bUAActive = AudioSystem.SetMasterVolume(AudioSystem.SFX, m_fUALast);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private void UA_Restore()
+	{
+		if (!m_bUAActive)
+			return;
+
+		if (float.AlmostEqual(AudioSystem.GetMasterVolume(AudioSystem.SFX), m_fUALast))
+			AudioSystem.SetMasterVolume(AudioSystem.SFX, m_fUAOriginal);
+
+		m_bUAActive = false;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected override void ClearEffects()
+	{
+		if (m_bUACycling)
+			UA_SetMuffled(false);
+
+		m_bUACycling = false;
+		m_UABlood = null;
+		m_UAVitals = null;
+		UA_Restore();
+		super.ClearEffects();
+	}
+}
