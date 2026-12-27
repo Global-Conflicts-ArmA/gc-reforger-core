@@ -30,9 +30,6 @@ Alongside Arma Reforger, Core requires:
   (`6A1AF6DD9938A580`) supplement All in One Dev 1.5.44.
 - **CSI**, for GC's HUD customizations, including the compass, squad roster and radar.
 
-ACE RHS Compat Dev (`69D0C0E789FF456C`) requires RHS Status Quo. Keep it in
-the full authoring collection and select it at launch for RHS missions only.
-
 Equipment, weapon, mortar, vehicle and unit overrides now belong to GC Units.
 Worlds, mission headers and terrain-specific data belong to GC Missions.
 Moved resources retain their GUIDs, so saved references continue to identify them
