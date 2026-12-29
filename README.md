@@ -29,6 +29,9 @@ Alongside Arma Reforger, Core requires:
 - **ACE Wirecutters Dev** (`6A6B47EE931B1A21`) and **ACE Medical AI Dev**
   (`6A1AF6DD9938A580`) supplement All in One Dev 1.5.44.
 - **CSI**, for GC's HUD customizations, including the compass, squad roster and radar.
+- [**GC Visible Tourniquets**](https://reforger.armaplatform.com/workshop/6B3312C82A32E5CC-GCVisibleTourniquets)
+  (`6B3312C82A32E5CC`) shows applied tourniquets on arms and thighs, records the
+  application time on CATs and slows movement while a leg tourniquet is fitted.
 
 Equipment, weapon, mortar, vehicle and unit overrides now belong to GC Units.
 Worlds, mission headers and terrain-specific data belong to GC Missions.
