@@ -14,9 +14,14 @@ modded class SCR_BaseGameMode
 				if (controller)
 				{
 					vector pose[4];
-					entity.GetWorldTransform(pose);
+					IEntity vehicle = CompartmentAccessComponent.GetVehicleIn(entity);
+					if (vehicle)
+						vehicle.GetWorldTransform(pose);
+					else
+						entity.GetWorldTransform(pose);
+
 					vector angles = pose[2].VectorToAngles();
-					controller.GCC_NotifyDeath(pose[3], angles[0]);
+					controller.GCC_NotifyDeath(pose[3], angles[0], vehicle != null);
 				}
 			}
 		}

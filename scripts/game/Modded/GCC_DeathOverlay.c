@@ -5,28 +5,29 @@ modded class SCR_PlayerController
 	private vector m_aGCCDeathView[4];
 	private SCR_ManualCamera m_GCCDeathCamera;
 	private static const float GCC_DEATH_VIEW_DISTANCE = 8;
+	private static const float GCC_VEHICLE_VIEW_DISTANCE = 5;
 	private static const int GCC_MESSAGE_FADE_MS = 750;
 	private static const int GCC_MESSAGE_HOLD_MS = 1000;
 
 	//------------------------------------------------------------------------------------------------
-	void GCC_NotifyDeath(vector deathPosition, float deathYaw)
+	void GCC_NotifyDeath(vector deathPosition, float deathYaw, bool inVehicle)
 	{
 		if (this == GetGame().GetPlayerController())
-			GCC_ShowDeathOverlay(deathPosition, deathYaw);
+			GCC_ShowDeathOverlay(deathPosition, deathYaw, inVehicle);
 		else
-			Rpc(GCC_RpcDo_ShowDeathOverlay, deathPosition, deathYaw);
+			Rpc(GCC_RpcDo_ShowDeathOverlay, deathPosition, deathYaw, inVehicle);
 	}
 
 	//------------------------------------------------------------------------------------------------
 	[RplRpc(RplChannel.Reliable, RplRcver.Owner)]
-	protected void GCC_RpcDo_ShowDeathOverlay(vector deathPosition, float deathYaw)
+	protected void GCC_RpcDo_ShowDeathOverlay(vector deathPosition, float deathYaw, bool inVehicle)
 	{
-		GCC_ShowDeathOverlay(deathPosition, deathYaw);
+		GCC_ShowDeathOverlay(deathPosition, deathYaw, inVehicle);
 	}
 
 	//------------------------------------------------------------------------------------------------
 	//! Keep the overlay on the controller through spectator possession.
-	protected void GCC_ShowDeathOverlay(vector deathPosition, float deathYaw)
+	protected void GCC_ShowDeathOverlay(vector deathPosition, float deathYaw, bool inVehicle)
 	{
 		if (m_iGCCPausedAudio || m_wGCCDeathOverlay || this != GetGame().GetPlayerController())
 			return;
@@ -42,7 +43,11 @@ modded class SCR_PlayerController
 
 		// Measure along the sight line so the death point stays centered at any heading.
 		Math3D.AnglesToMatrix(Vector(deathYaw, -45, 0), m_aGCCDeathView);
-		m_aGCCDeathView[3] = deathPosition - m_aGCCDeathView[2] * GCC_DEATH_VIEW_DISTANCE;
+		float distance = GCC_DEATH_VIEW_DISTANCE;
+		if (inVehicle)
+			distance = GCC_VEHICLE_VIEW_DISTANCE;
+
+		m_aGCCDeathView[3] = deathPosition - m_aGCCDeathView[2] * distance;
 		GetGame().GetCallqueue().CallLater(GCC_SetupDeathView, 50, true);
 		GetGame().GetCallqueue().CallLater(GCC_ShowDeathMessage, 1500);
 	}
