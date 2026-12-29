@@ -43,11 +43,10 @@ class GCC_UnconsciousAudioChannel
 modded class SCR_UnconsciousScreenEffect
 {
 	private static const float UA_CLOSED_GAIN = 0;
-	private static const float UA_OPEN_GAIN = 0.60;
+	private static const float UA_OPEN_GAIN = 0.65;
 	private static const float UA_MIN_OPEN_GAIN = 0.15;
 	private static const float UA_MAX_EXTRA_SECONDS = 3;
 	private static const float UA_MAX_BLACKOUT_SECONDS = 3.5;
-	private static const float UA_CLEAR_GAIN = 0.55;
 	private static const ResourceName UA_AUDIO_VARIABLES = "{A60F08955792B575}Sounds/_SharedData/Variables/GlobalVariables.conf";
 	private static const float UA_FADE_SECONDS = 10;
 	private static const float UA_INITIAL_BLACKOUT_SECONDS = 1.25;
@@ -135,13 +134,28 @@ modded class SCR_UnconsciousScreenEffect
 	}
 
 	//------------------------------------------------------------------------------------------------
-	private float UA_OpenGain()
+	private float UA_CycleGain(float closed)
 	{
-		if (!m_UABlood)
-			return UA_OPEN_GAIN;
+		float blood = 1;
+		if (m_UABlood)
+			blood = Math.Clamp(m_UABlood.GetHealthScaled(), 0, 1);
 
-		float blood = Math.Clamp(m_UABlood.GetHealthScaled(), 0, 1);
-		return Math.Max(UA_MIN_OPEN_GAIN, UA_OPEN_GAIN * blood * blood);
+		float peak = Math.Max(UA_MIN_OPEN_GAIN, UA_OPEN_GAIN * blood * blood);
+		float gain = Math.Lerp(peak, UA_CLOSED_GAIN, closed);
+		if (gain <= 0)
+			return 0;
+
+		// Keep the stock low-pass filter. Break up both channels together as hearing fades.
+		float loss = Math.Clamp((1 - blood) / 0.6, 0, 1);
+		float quiet = Math.Clamp(1 - gain / 0.3, 0, 1);
+		float depth = Math.Min(0.9, 0.75 * loss + 0.55 * quiet);
+		if (depth <= 0)
+			return gain;
+
+		// Vary the spacing of the dips without tying their rate to the frame rate.
+		float phase = m_fUAElapsed * 31 + 1.6 * Math.Sin(m_fUAElapsed * 7);
+		float dip = Math.Clamp(0.4 + 0.65 * Math.Sin(phase), 0, 1);
+		return gain * (1 - depth * dip);
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -228,8 +242,8 @@ modded class SCR_UnconsciousScreenEffect
 
 		closed = closed * closed * (3 - 2 * closed);
 		m_wDeath.SetMaskProgress(Math.Lerp(UNCONSCIOUS_ALPHAMASK_MIN, 1, closed));
-		m_fUAGain = Math.Lerp(UA_OpenGain(), UA_CLOSED_GAIN, closed);
-		UA_SetMuffled(m_fUAGain < UA_CLEAR_GAIN);
+		m_fUAGain = UA_CycleGain(closed);
+		UA_SetMuffled(true);
 		UA_ApplyGain(m_fUAGain);
 
 		if (m_fUAElapsed >= reopenAt + UA_FADE_SECONDS + UA_OPEN_SECONDS)

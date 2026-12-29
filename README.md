@@ -28,10 +28,14 @@ addon disabled when using this build.
 - As mean arterial pressure falls from ACE's normal value to its critical
   threshold, up to 3 seconds are added. Each later blackout is capped at
   3.5 seconds. Both channels stay silent throughout every full blackout.
-- Peak gain on each channel is 60% of its prior level times the square of the
+- Peak gain on each channel is 65% of its prior level times the square of the
   remaining blood fraction, with a 15% floor on that peak. At 80% blood,
-  the peak is 38.4%. The game's low-pass filter muffles incoming voices and
-  effects below 55% gain and clears at 55%, so quieter cycles stay muffled.
+  the peak is 41.6%. The game's low-pass filter muffles incoming voices and
+  effects throughout unconsciousness, even at peak volume.
+- As blood volume falls, brief dips break up incoming speech and SFX together.
+  The dips deepen below 30% gain. With the view open, audio varies between
+  31.2% and 41.6% at 80% blood, and between 1.5% and 15% at 40% blood.
+  The 15% floor applies to the peak before these dips.
 - Waking restores the previous effects and voice levels independently.
   The effect leaves microphone transmission and music volume unchanged.
 
