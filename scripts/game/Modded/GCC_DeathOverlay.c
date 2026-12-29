@@ -113,22 +113,33 @@ modded class SCR_PlayerController
 	}
 
 	//------------------------------------------------------------------------------------------------
-	protected void GCC_ResumeDeathAudio()
+	protected void GCC_ResumeDeathAudio(bool keepVoicePaused = false)
 	{
 		if (!m_iGCCPausedAudio)
 			return;
 
-		AudioSystem.Resume(m_iGCCPausedAudio);
-		m_iGCCPausedAudio = 0;
+		int channels = m_iGCCPausedAudio;
+		if (keepVoicePaused)
+			channels &= ~(1 << AudioSystem.VoiceChat);
+
+		if (channels)
+		{
+			AudioSystem.Resume(channels);
+			m_iGCCPausedAudio &= ~channels;
+		}
 	}
 
 	//------------------------------------------------------------------------------------------------
 	protected void GCC_FadeDeathOverlay()
 	{
-		GCC_ResumeDeathAudio();
 		if (!m_wGCCDeathOverlay)
+		{
+			GCC_ResumeDeathAudio();
 			return;
+		}
 
+		// Restore the environment first. Incoming speech waits until the view is clear.
+		GCC_ResumeDeathAudio(true);
 		AnimateWidget.Opacity(m_wGCCDeathOverlay, 0, 1);
 		GetGame().GetCallqueue().CallLater(GCC_RemoveDeathOverlay, 1000);
 	}
@@ -144,6 +155,8 @@ modded class SCR_PlayerController
 			m_wGCCDeathOverlay.RemoveFromHierarchy();
 
 		m_wGCCDeathOverlay = null;
+		if (GetGame())
+			GCC_ResumeDeathAudio();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -154,7 +167,6 @@ modded class SCR_PlayerController
 
 		if (GetGame())
 		{
-			GCC_ResumeDeathAudio();
 			GetGame().GetCallqueue().Remove(GCC_ShowDeathMessage);
 			GetGame().GetCallqueue().Remove(GCC_FadeDeathOverlay);
 			GetGame().GetCallqueue().Remove(GCC_RemoveDeathOverlay);
