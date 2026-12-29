@@ -31,7 +31,7 @@ addon disabled when using this build.
 - Peak gain on each channel is 60% of its prior level times the square of the
   remaining blood fraction, with a 15% floor on that peak. At 80% blood,
   the peak is 38.4%. The game's low-pass filter muffles incoming voices and
-  effects below 50% gain and clears at 50%, so quieter cycles stay muffled.
+  effects below 55% gain and clears at 55%, so quieter cycles stay muffled.
 - Waking restores the previous effects and voice levels independently.
   The effect leaves microphone transmission and music volume unchanged.
 

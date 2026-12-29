@@ -47,7 +47,7 @@ modded class SCR_UnconsciousScreenEffect
 	private static const float UA_MIN_OPEN_GAIN = 0.15;
 	private static const float UA_MAX_EXTRA_SECONDS = 3;
 	private static const float UA_MAX_BLACKOUT_SECONDS = 3.5;
-	private static const float UA_CLEAR_GAIN = 0.5;
+	private static const float UA_CLEAR_GAIN = 0.55;
 	private static const ResourceName UA_AUDIO_VARIABLES = "{A60F08955792B575}Sounds/_SharedData/Variables/GlobalVariables.conf";
 	private static const float UA_FADE_SECONDS = 10;
 	private static const float UA_INITIAL_BLACKOUT_SECONDS = 1.25;
