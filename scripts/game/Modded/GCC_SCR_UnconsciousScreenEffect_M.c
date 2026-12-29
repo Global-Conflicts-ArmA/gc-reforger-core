@@ -43,7 +43,7 @@ class GCC_UnconsciousAudioChannel
 modded class SCR_UnconsciousScreenEffect
 {
 	private static const float UA_CLOSED_GAIN = 0;
-	private static const float UA_OPEN_GAIN = 0.75;
+	private static const float UA_OPEN_GAIN = 0.60;
 	private static const float UA_MIN_OPEN_GAIN = 0.15;
 	private static const float UA_MAX_EXTRA_SECONDS = 3;
 	private static const float UA_MAX_BLACKOUT_SECONDS = 3.5;
