@@ -1,6 +1,8 @@
 modded class SCR_PlayerController
 {
 	private Widget m_wGCCDeathOverlay;
+	private static const int GCC_MESSAGE_FADE_MS = 750;
+	private static const int GCC_MESSAGE_HOLD_MS = 1000;
 
 	//------------------------------------------------------------------------------------------------
 	void GCC_NotifyDeath()
@@ -38,9 +40,13 @@ modded class SCR_PlayerController
 
 		Widget message = m_wGCCDeathOverlay.FindAnyWidget("DeathMessage");
 		if (message)
+		{
+			message.SetOpacity(0);
 			message.SetVisible(true);
+			AnimateWidget.Opacity(message, 1, 1000.0 / GCC_MESSAGE_FADE_MS);
+		}
 
-		GetGame().GetCallqueue().CallLater(GCC_FadeDeathOverlay, 1000);
+		GetGame().GetCallqueue().CallLater(GCC_FadeDeathOverlay, GCC_MESSAGE_FADE_MS + GCC_MESSAGE_HOLD_MS);
 	}
 
 	//------------------------------------------------------------------------------------------------
