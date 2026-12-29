@@ -12,7 +12,12 @@ modded class SCR_BaseGameMode
 			{
 				SCR_PlayerController controller = SCR_PlayerController.Cast(players.GetPlayerController(playerId));
 				if (controller)
-					controller.GCC_NotifyDeath();
+				{
+					vector pose[4];
+					entity.GetWorldTransform(pose);
+					vector angles = pose[2].VectorToAngles();
+					controller.GCC_NotifyDeath(pose[3], angles[0]);
+				}
 			}
 		}
 
