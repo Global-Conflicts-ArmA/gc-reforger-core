@@ -1,0 +1,681 @@
+AudioClass {
+ sounds {
+  SoundClass {
+   id 10249
+   name "SOUND_GCC_INHALE"
+   version 5
+   tl 37.856 35.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 6162
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB 0
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+  SoundClass {
+   id 20489
+   name "SOUND_GCC_EXHALE"
+   version 5
+   tl 37.856 385.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 16402
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB 0
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+  SoundClass {
+   id 30729
+   name "SOUND_GCC_FAST_IN"
+   version 5
+   tl 37.856 735.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 26642
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB 0
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+  SoundClass {
+   id 40969
+   name "SOUND_GCC_FAST_OUT"
+   version 5
+   tl 37.856 1085.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 36882
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB 0
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+  SoundClass {
+   id 51209
+   name "SOUND_GCC_BEAT"
+   version 5
+   tl 37.856 1435.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 47122
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB 0
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+  SoundClass {
+   id 61449
+   name "SOUND_GCC_HEAVY_BEAT"
+   version 5
+   tl 37.856 1785.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 57362
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB 0
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+  SoundClass {
+   id 71689
+   name "SOUND_GCC_CRITICAL_BREATH"
+   version 5
+   tl 37.856 2135.09
+   ins {
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 67602
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    2 0
+   }
+   volume_dB -4
+   priority 75
+   outState 11275
+   outStatePort 12295
+  }
+ }
+ mixers {
+  MixerClass {
+   id 11275
+   name "OutputState 11"
+   version 4
+   tl 248.975 36.075
+   res "{B764D803219C775E}Sounds/FinalMix.afm"
+   ins {
+    ConnectionsClass connections {
+     id 12295
+     links {
+      ConnectionClass connection {
+       id 10249
+       port 65
+      }
+      ConnectionClass connection {
+       id 20489
+       port 65
+      }
+      ConnectionClass connection {
+       id 30729
+       port 65
+      }
+      ConnectionClass connection {
+       id 40969
+       port 65
+      }
+      ConnectionClass connection {
+       id 51209
+       port 65
+      }
+      ConnectionClass connection {
+       id 61449
+       port 65
+      }
+      ConnectionClass connection {
+       id 71689
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    201375760 0
+   }
+   path "{B764D803219C775E}Sounds/FinalMix.afm"
+   inputs {
+    "WPN_Handling" "WPN_Shots" "WPN_Explosions" "WNP_BulletHits" "CHAR" "ENV_AMB_2D" "VEH_Animations" "Impacts" "Dialog" "Music" "ENV_Doors" "VEH_Engine" "VEH_Tires" "VON" "SFX" "SFX_Reverb" "VON_Reverb" "Dialog_Reverb" "Impacts_EXT" "ENV_AMB_3D" "WPN_SonicCracks" "CHAR_Gear" "PA" "SFX_Reverb_Exterior" "UI" "ENV_AMB_3D_Reverb_Exterior" "SFX_Direct" "SFX_Reverb_Small" "SFX_Reverb_Medium" "SFX_Reverb_Large" "WPN_Shots_Player" "Dialog_Reverb_Small" "Dialog_Reverb_Medium" "Dialog_Reverb_Large" "WPN_TravelingProjectile" "Dialog_Delay_Exterior" "SFX_Reverb_InCabin"
+   }
+  }
+ }
+ shaders {
+  ShaderClass {
+   id 6162
+   name "Shader"
+   version 5
+   tl -194.566 34.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 4124
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 9235
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 3076
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+  ShaderClass {
+   id 16402
+   name "Shader"
+   version 5
+   tl -194.566 384.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 14364
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 19475
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 13316
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+  ShaderClass {
+   id 26642
+   name "Shader"
+   version 5
+   tl -194.566 734.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 24604
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 29715
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 23556
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+  ShaderClass {
+   id 36882
+   name "Shader"
+   version 5
+   tl -194.566 1084.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 34844
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 39955
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 33796
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+  ShaderClass {
+   id 47122
+   name "Shader"
+   version 5
+   tl -194.566 1434.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 45084
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 50195
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 44036
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+  ShaderClass {
+   id 57362
+   name "Shader"
+   version 5
+   tl -194.566 1784.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 55324
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 60435
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 54276
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+  ShaderClass {
+   id 67602
+   name "Shader"
+   version 5
+   tl -194.566 2134.84
+   ins {
+    ConnectionsClass connections {
+     id 0
+     links {
+      ConnectionClass connection {
+       id 65564
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 1
+     links {
+      ConnectionClass connection {
+       id 70675
+       port 65
+      }
+     }
+    }
+    ConnectionsClass connections {
+     id 64
+     links {
+      ConnectionClass connection {
+       id 64516
+       port 65
+      }
+     }
+    }
+   }
+   pi {
+    3 0
+   }
+  }
+ }
+ amplitudes {
+  AmplitudeClass {
+   id 9235
+   name "Amplitude 9"
+   version 5
+   tl -193.824 -148.66
+   curve "1/r"
+   slopeFactor 0
+  }
+  AmplitudeClass {
+   id 19475
+   name "Amplitude 9"
+   version 5
+   tl -193.824 201.34
+   curve "1/r"
+   slopeFactor 0
+  }
+  AmplitudeClass {
+   id 29715
+   name "Amplitude 9"
+   version 5
+   tl -193.824 551.34
+   curve "1/r"
+   slopeFactor 0
+  }
+  AmplitudeClass {
+   id 39955
+   name "Amplitude 9"
+   version 5
+   tl -193.824 901.34
+   curve "1/r"
+   slopeFactor 0
+  }
+  AmplitudeClass {
+   id 50195
+   name "Amplitude 9"
+   version 5
+   tl -193.824 1251.34
+   curve "1/r"
+   slopeFactor 0
+  }
+  AmplitudeClass {
+   id 60435
+   name "Amplitude 9"
+   version 5
+   tl -193.824 1601.34
+   curve "1/r"
+   slopeFactor 0
+  }
+  AmplitudeClass {
+   id 70675
+   name "Amplitude 9"
+   version 5
+   tl -193.824 1951.34
+   curve "1/r"
+   slopeFactor 0
+  }
+ }
+ banks_local {
+  BankLocalClass {
+   id 3076
+   name "Bank"
+   version 7
+   tl -424.834 35.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{12EA143C7A211621}Sounds/Character/Voice/Samples/Eng/Male1/Breath/Character_Voice_Breath_In_1000_01.wav"
+    }
+   }
+  }
+  BankLocalClass {
+   id 13316
+   name "Bank"
+   version 7
+   tl -424.834 385.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{143018C1AF21630B}Sounds/Character/Voice/Samples/Eng/Male1/Breath/Character_Voice_Breath_Out_1000_01.wav"
+    }
+   }
+  }
+  BankLocalClass {
+   id 23556
+   name "Bank"
+   version 7
+   tl -424.834 735.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{A801E597349E6121}Sounds/Character/Voice/Samples/Eng/Male1/Breath/Character_Voice_Breath_In_700_01.wav"
+    }
+   }
+  }
+  BankLocalClass {
+   id 33796
+   name "Bank"
+   version 7
+   tl -424.834 1085.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{5E4D55508E308B10}Sounds/Character/Voice/Samples/Eng/Male1/Breath/Character_Voice_Breath_Out_700_01.wav"
+    }
+   }
+  }
+  BankLocalClass {
+   id 44036
+   name "Bank"
+   version 7
+   tl -424.834 1435.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{99810B023B427C51}Sounds/Character/Voice/Samples/Heartbeat/Character_Voice_Heartbeat_Mid_03.wav"
+    }
+   }
+  }
+  BankLocalClass {
+   id 54276
+   name "Bank"
+   version 7
+   tl -424.834 1785.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{7422699D5CC3746C}Sounds/Character/Voice/Samples/Heartbeat/Character_Voice_Heartbeat_Slow_03.wav"
+    }
+   }
+  }
+  BankLocalClass {
+   id 64516
+   name "Bank"
+   version 7
+   tl -424.834 2135.76
+   Samples {
+    AudioBankSampleClass Sample {
+     Filename "{A941C46DC1F3B895}Sounds/GCUnconscious/GCC_CriticalBreath.wav"
+    }
+   }
+  }
+ }
+ spatialities {
+  SpatialityClass {
+   id 4124
+   name "Spatiality 4"
+   version 5
+   tl -189.281 -63.56
+   spatialFactor 0
+  }
+  SpatialityClass {
+   id 14364
+   name "Spatiality 4"
+   version 5
+   tl -189.281 286.44
+   spatialFactor 0
+  }
+  SpatialityClass {
+   id 24604
+   name "Spatiality 4"
+   version 5
+   tl -189.281 636.44
+   spatialFactor 0
+  }
+  SpatialityClass {
+   id 34844
+   name "Spatiality 4"
+   version 5
+   tl -189.281 986.44
+   spatialFactor 0
+  }
+  SpatialityClass {
+   id 45084
+   name "Spatiality 4"
+   version 5
+   tl -189.281 1336.44
+   spatialFactor 0
+  }
+  SpatialityClass {
+   id 55324
+   name "Spatiality 4"
+   version 5
+   tl -189.281 1686.44
+   spatialFactor 0
+  }
+  SpatialityClass {
+   id 65564
+   name "Spatiality 4"
+   version 5
+   tl -189.281 2036.44
+   spatialFactor 0
+  }
+ }
+ version 1
+ sourcesLimit 8
+}

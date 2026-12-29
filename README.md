@@ -39,6 +39,12 @@ addon disabled when using this build.
 - Waking restores the previous effects and voice levels independently.
   The effect leaves microphone transmission and music volume unchanged.
 
+### Breathing, heartbeat and vision
+
+While unconscious, colour starts draining below 80 mmHg diastolic and reaches grayscale at 60 mmHg. The original blood-loss effect can desaturate the view sooner. Breathing is silent during every full blackout. It fades in with vision over 10 seconds and speeds up from 11 to 30 breaths per minute as diastolic pressure falls from 80 to 35 mmHg.
+
+If blood falls below 35% during a fade or while the view is open, regular breathing continues until full black. The effect checks blood volume throughout the blackout. If it is still below 35% when vision starts returning, the supplied SOUNDLAB recording fades in with the picture. Recovery to 35% or higher cancels a pending change or blends back to regular breathing over 1.6 seconds. The heartbeat follows ACE heart rate, with a stronger screen pulse at lower rates and a heavier beat below 60 bpm. Cardiac arrest silences both sounds. No simulated vitals or test display are included.
+
 ## Optional GC Suppression integration
 
 With GC Suppression builds that define `GC_SUPPRESSION_ENABLE_API`, Core
