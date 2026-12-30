@@ -42,7 +42,7 @@ addon disabled when using this build.
 
 ### Breathing, heartbeat and vision
 
-While unconscious, colour starts draining below 80 mmHg diastolic and reaches grayscale at 60 mmHg. The original blood-loss effect can desaturate the view sooner. Breathing is silent during every full blackout. Regular breathing fades in over three seconds as the view opens and speeds up from 11 to 30 breaths per minute as diastolic pressure falls from 80 to 35 mmHg.
+While unconscious, colour starts draining below 80 mmHg diastolic and reaches grayscale at 60 mmHg. The pressure effect uses its own colour layer on the local player camera. It can combine with vanilla blood loss and GC Suppression. Suspending the display, waking, dying or changing characters removes the pressure layer and leaves the other effects alone. Breathing is silent during every full blackout. Regular breathing fades in over three seconds as the view opens and speeds up from 11 to 30 breaths per minute as diastolic pressure falls from 80 to 35 mmHg.
 
 Regular breathing and the critical recording follow the opening and closing of the vision cone, use a three-second attack and release with 65% gain and stay muffled through a 650 Hz low-pass filter for the entire cycle. The heartbeat stays muffled and gets stronger as blood volume or heart rate falls. While the patient is unconscious, the bleeding overlay keeps its visuals and skips its separate 3.5-second heartbeat. The normal injury sound remains available while awake. Game effects and incoming voice keep their own filter and gain settings.
 

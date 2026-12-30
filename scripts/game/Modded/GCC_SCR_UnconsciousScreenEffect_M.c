@@ -149,38 +149,6 @@ class GCC_UnconsciousVitals
 	}
 }
 
-modded class SCR_DesaturationEffect
-{
-	private ACE_Medical_VitalsComponent m_GCCLocalVitals;
-
-	//------------------------------------------------------------------------------------------------
-	override void DisplayControlledEntityChanged(IEntity from, IEntity to)
-	{
-		super.DisplayControlledEntityChanged(from, to);
-		m_GCCLocalVitals = null;
-		if (m_pCharacterEntity)
-			m_GCCLocalVitals = ACE_Medical_VitalsComponent.Cast(m_pCharacterEntity.FindComponent(ACE_Medical_VitalsComponent));
-	}
-
-	//------------------------------------------------------------------------------------------------
-	protected override void AddDesaturationEffect()
-	{
-		super.AddDesaturationEffect();
-		if (!m_pCharacterEntity || !m_BloodHZ || !m_GCCLocalVitals)
-			return;
-
-		CharacterControllerComponent controller = m_pCharacterEntity.GetCharacterController();
-		if (!controller || controller.GetLifeState() != ECharacterLifeState.INCAPACITATED)
-			return;
-
-		// Never add colour back when the original blood-loss effect is stronger.
-		float diastolic = GCC_UnconsciousVitals.Diastolic(m_GCCLocalVitals);
-		float saturation = Math.Clamp((diastolic - 60) / 20, 0, 1);
-		s_fSaturation = Math.Min(s_fSaturation, saturation);
-		s_bEnableSaturation = s_fSaturation < 1;
-	}
-}
-
 // Only the local listener hears these one-shots.
 class GCC_UnconsciousBodySounds
 {
@@ -471,6 +439,56 @@ class GCC_UnconsciousBodySounds
 
 modded class SCR_UnconsciousScreenEffect
 {
+	// Independent of vanilla blood loss (5) and GC Suppression (12–14).
+	private static const int GCC_PRESSURE_PRIORITY = 15;
+	private static const ResourceName GCC_PRESSURE_MATERIAL = "{9EBF67A882CD4B7A}UI/Materials/GCC_UnconsciousPressure.emat";
+	private static float s_fGCCPressureSaturation = 1;
+	private int m_iGCCPressureCamera = -1;
+
+	//------------------------------------------------------------------------------------------------
+	private void GCC_ClearPressureColour()
+	{
+		if (m_iGCCPressureCamera < 0)
+			return;
+
+		s_fGCCPressureSaturation = 1;
+		if (GetGame() && GetGame().GetWorld())
+			GetGame().GetWorld().SetCameraPostProcessEffect(m_iGCCPressureCamera, GCC_PRESSURE_PRIORITY, PostProcessEffectType.None, "");
+		m_iGCCPressureCamera = -1;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	private void GCC_UpdatePressureColour()
+	{
+		float saturation = Math.Clamp((GCC_UnconsciousVitals.Diastolic(m_UAVitals) - 60) / 20, 0, 1);
+		PlayerCamera camera = GetGame().GetPlayerController().GetPlayerCamera();
+		if (saturation >= 1 || !camera || GetGame().GetCameraManager().CurrentCamera() != camera)
+		{
+			GCC_ClearPressureColour();
+			return;
+		}
+
+		BaseWorld world = m_CharacterEntity.GetWorld();
+		int cameraId = world.GetCurrentCameraId();
+		if (cameraId != m_iGCCPressureCamera)
+		{
+			GCC_ClearPressureColour();
+			if (cameraId < 0)
+				return;
+			world.SetCameraPostProcessEffect(cameraId, GCC_PRESSURE_PRIORITY, PostProcessEffectType.Colors, GCC_PRESSURE_MATERIAL);
+			m_iGCCPressureCamera = cameraId;
+		}
+
+		s_fGCCPressureSaturation = saturation;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	override void SettingsChanged()
+	{
+		super.SettingsChanged();
+		GCC_ClearPressureColour();
+	}
+
 	private AudioHandle m_hUARing = AudioHandle.Invalid;
 	private int m_iUARingOpening;
 	private int m_iUAAudioOpening;
@@ -657,6 +675,7 @@ modded class SCR_UnconsciousScreenEffect
 	//------------------------------------------------------------------------------------------------
 	protected override void StopUnconAnim()
 	{
+		GCC_ClearPressureColour();
 		m_bUACycling = false;
 		UA_StopRing();
 		m_UABody.Stop();
@@ -725,6 +744,8 @@ modded class SCR_UnconsciousScreenEffect
 
 			return;
 		}
+
+		GCC_UpdatePressureColour();
 
 		// Refresh only the controlled patient while the unconscious overlay is running.
 		m_fUAVitalsTimer -= timeSlice;
@@ -852,6 +873,7 @@ modded class SCR_UnconsciousScreenEffect
 	//------------------------------------------------------------------------------------------------
 	private void UA_Restore()
 	{
+		GCC_ClearPressureColour();
 		UA_StopRing();
 		m_UABody.Stop();
 		m_UADialog.Restore();
