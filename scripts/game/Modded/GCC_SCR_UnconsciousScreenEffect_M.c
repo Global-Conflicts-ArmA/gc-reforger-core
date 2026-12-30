@@ -501,7 +501,7 @@ modded class SCR_UnconsciousScreenEffect
 
 		m_bUARingBlack = false;
 		m_iUARingOpening++;
-		if (m_bUAFilterSuspended || !m_DamageManager || !m_DamageManager.GCC_WasBlastKnockdown())
+		if (!m_DamageManager || !m_DamageManager.GCC_WasBlastKnockdown())
 			return;
 
 		// The two one-shots have their own soft attacks and releases. The SFX
@@ -552,7 +552,7 @@ modded class SCR_UnconsciousScreenEffect
 	//------------------------------------------------------------------------------------------------
 	protected override void PlayUnconAnim(float speed)
 	{
-		if (!m_wDeath || !m_CharacterController || m_CharacterController.IsDead() || m_bUACycling)
+		if (!m_wDeath || !m_CharacterController || m_CharacterController.GetLifeState() != ECharacterLifeState.INCAPACITATED || m_bUACycling)
 			return;
 
 		// The existing overlay, effects and incoming voice share one clock.
@@ -577,8 +577,11 @@ modded class SCR_UnconsciousScreenEffect
 		m_fUAElapsed = UA_FADE_SECONDS;
 		m_fUABlackout = UA_INITIAL_BLACKOUT_SECONDS;
 		m_fUAGain = UA_CLOSED_GAIN;
-		UA_SetMuffled(true);
-		UA_ApplyGain(m_fUAGain);
+		if (!m_bUAFilterSuspended)
+		{
+			UA_SetMuffled(true);
+			UA_ApplyGain(m_fUAGain);
+		}
 		SCR_LogitechLEDManager.ActivateState(ELogitechLEDState.UNCONSCIOUS);
 	}
 
@@ -660,16 +663,18 @@ modded class SCR_UnconsciousScreenEffect
 		m_UADialog.Restore();
 		UA_SetMuffled(false);
 		super.StopUnconAnim();
+		// Only a living patient waking up should retain the short audio fade.
+		if (!m_CharacterController || m_CharacterController.IsDead())
+			UA_Restore();
 	}
 
 	//------------------------------------------------------------------------------------------------
 	protected override void DisplayOnSuspended()
 	{
 		super.DisplayOnSuspended();
+		UA_SetMuffled(false);
 		m_bUAFilterSuspended = true;
-		UA_StopRing();
-		m_UABody.Stop();
-		m_UADialog.Restore();
+		UA_Restore();
 	}
 
 	//------------------------------------------------------------------------------------------------
@@ -699,13 +704,14 @@ modded class SCR_UnconsciousScreenEffect
 	{
 		super.UpdateEffect(timeSlice);
 
-		if (!m_bUACycling && !m_bUAActive)
+		if (m_bUAFilterSuspended || (!m_bUACycling && !m_bUAActive))
 			return;
 
-		if (!m_wDeath || !m_CharacterController || m_CharacterController.IsDead())
+		if (!m_wDeath || !m_CharacterController || m_CharacterController.IsDead()
+			|| !m_CharacterEntity || m_CharacterEntity != SCR_PlayerController.GetLocalControlledEntity()
+			|| (m_bUACycling && m_CharacterController.GetLifeState() != ECharacterLifeState.INCAPACITATED))
 		{
-			m_bUACycling = false;
-			UA_Restore();
+			ClearEffects();
 			return;
 		}
 
@@ -770,21 +776,18 @@ modded class SCR_UnconsciousScreenEffect
 
 			m_fUAGain = Math.Max(m_fUAGain, cprPeak * (1 - closed));
 		}
-		float pulse = 0;
-		if (!m_bUAFilterSuspended)
-		{
-			// The engine also plays automatic exertion breaths on Dialog.
-			// Our mutually exclusive samples use the character SFX bus instead.
-			m_UADialog.Apply(0);
-			float remaining = UA_FADE_SECONDS - m_fUAElapsed;
-			if (m_fUAElapsed >= UA_FADE_SECONDS)
-				remaining = UA_FADE_SECONDS;
+		// The engine also plays automatic exertion breaths on Dialog.
+		// Our mutually exclusive samples use the character SFX bus instead.
+		m_UADialog.Apply(0);
+		float remaining = UA_FADE_SECONDS - m_fUAElapsed;
+		if (m_fUAElapsed >= UA_FADE_SECONDS)
+			remaining = UA_FADE_SECONDS;
 
-			if (arrest)
-				pulse = m_UABody.UpdateArrest(timeSlice, 1 - closed, cpr, m_UAVitals);
-			else
-				pulse = m_UABody.Update(timeSlice, 1 - closed, blood, m_UAVitals, m_fUAGain, remaining, m_bUACritical);
-		}
+		float pulse;
+		if (arrest)
+			pulse = m_UABody.UpdateArrest(timeSlice, 1 - closed, cpr, m_UAVitals);
+		else
+			pulse = m_UABody.Update(timeSlice, 1 - closed, blood, m_UAVitals, m_fUAGain, remaining, m_bUACritical);
 
 		// Keep the normal cone opaque during CPR. Compressions pulse its edge.
 		m_wDeath.SetMaskProgress(Math.Min(1, Math.Lerp(UNCONSCIOUS_ALPHAMASK_MIN, 1, closed) + pulse));
