@@ -69,7 +69,20 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		// Save origin
 		m_vSpawnOrigin = owner.GetOrigin();
 
-		// Spawn first immediately (does not count as a refill)
+		// World cleanup queues its deletions for the first update after loading.
+		// Let that queue drain before creating the first vehicle.
+		GetGame().GetCallqueue().Call(QueueInitialSpawn);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void QueueInitialSpawn()
+	{
+		GetGame().GetCallqueue().CallLater(DoInitialSpawn, 1, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void DoInitialSpawn()
+	{
 		SpawnNewVehicle(false);
 
 		// Schedule periodic check only if respawning is enabled
@@ -86,6 +99,8 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		ScriptCallQueue queue = GetGame().GetCallqueue();
 		if (queue)
 		{
+			queue.Remove(QueueInitialSpawn);
+			queue.Remove(DoInitialSpawn);
 			queue.Remove(CheckRespawnCondition);
 			queue.Remove(DoRespawn);
 		}
@@ -191,7 +206,7 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		else
 			maxText = m_iMaxRespawns.ToString();
 
-		Print("[GC_SimpleVehicleSpawner] Spawned vehicle: " + vehicle.GetName() + " (Respawns done: " + m_iRespawnsDone + "/" + maxText + ")");
+		Print("[GC_SimpleVehicleSpawner] " + GetOwner().GetName() + " spawned " + prefab + " (Respawns done: " + m_iRespawnsDone + "/" + maxText + ")");
 	}
 
 	//------------------------------------------------------------------------------------------------
