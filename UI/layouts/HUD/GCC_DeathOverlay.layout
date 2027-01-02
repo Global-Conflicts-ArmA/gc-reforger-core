@@ -1,0 +1,28 @@
+OverlayWidgetClass {
+ Name "GCCDeathOverlay"
+ "Ignore Cursor" 1
+ "Z Order" 10000
+ {
+  ImageWidgetClass {
+   Name "Blackout"
+   Slot OverlayWidgetSlot {
+    HorizontalAlign 3
+    VerticalAlign 3
+   }
+   Color 0 0 0 1
+   "Ignore Cursor" 1
+  }
+  TextWidgetClass {
+   Name "DeathMessage"
+   Slot OverlayWidgetSlot {
+    HorizontalAlign 1
+    VerticalAlign 1
+   }
+   "Is Visible" 0
+   "Ignore Cursor" 1
+   Color 0.9 0.15 0.15 1
+   Text "You have died."
+   "Font Size" 28
+  }
+ }
+}
