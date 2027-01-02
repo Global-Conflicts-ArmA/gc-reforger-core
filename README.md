@@ -73,6 +73,9 @@ Alongside Arma Reforger, Core requires:
   ACE systems.
 - **ACE Wirecutters Dev** (`6A6B47EE931B1A21`) and **ACE Medical AI Dev**
   (`6A1AF6DD9938A580`) supplement All in One Dev 1.5.44.
+- **Buddy Carry and Litter** (`6BC1A77E0D2F4C10`) adds two-person carries and a
+  litter for casualties. It builds on ACE Carrying Dev and ACE Core Dev, which
+  All in One Dev already includes.
 - **CSI**, for GC's HUD customizations, including the compass, squad roster and radar.
 
 Equipment, weapon, mortar, vehicle and unit overrides now belong to GC Units.
