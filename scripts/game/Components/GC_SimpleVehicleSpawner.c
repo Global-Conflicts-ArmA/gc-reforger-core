@@ -16,19 +16,24 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 	[Attribute("0", desc: "If true, a random prefab from the list will be chosen. If false, first prefab is always spawned.")]
 	bool m_bRandomize;
 
-	[Attribute("1", desc: "If true, respawn behavior is enabled (vehicle moved away or destroyed at spawn). If false, acts as one-time spawner only.")]
+	[Attribute("1", desc: "Enable replacement vehicles. Disable for a single initial spawn.")]
 	bool m_bEnableRespawn;
 
-	[Attribute("5.0", uiwidget: UIWidgets.Slider, params: "1 999", desc: "Distance (m). If vehicle moves further from spawn, a new one will respawn here.")]
+	[Attribute("0", desc: "Only respawn after the tracked vehicle is destroyed, at any distance. Ignores Respawn Distance. Deleting an intact vehicle will not trigger a replacement.")]
+	bool m_bRespawnOnlyWhenDestroyed;
+
+	[Attribute("5.0", uiwidget: UIWidgets.EditBox, desc: "Distance in metres beyond which a replacement is spawned (minimum 1 m). Ignored when Respawn Only When Destroyed is enabled.")]
 	float m_fRespawnDistance;
 
-	[Attribute("2.0", uiwidget: UIWidgets.Slider, params: "0.1 999", desc: "Cooldown (s) before respawning a replacement (after vehicle moved away or wreck was removed).")]
+	[Attribute("2.0", uiwidget: UIWidgets.Slider, params: "0.1 999", desc: "Delay (s) after a respawn condition is detected.")]
 	float m_fRespawnDelay;
 
 	[Attribute("-1", uiwidget: UIWidgets.Slider, params: "-1 1000", desc: "Maximum number of refills (-1 = infinite). Initial spawn does not count.")]
 	int m_iMaxRespawns;
 
 	protected IEntity m_SpawnedVehicle;
+	protected SCR_DamageManagerComponent m_TrackedDamageManager;
+	protected bool m_bDestructionConfirmed;
 	protected vector m_vSpawnOrigin;
 	protected bool m_bSpawnQueued;
 	protected int m_iRespawnsDone;
@@ -64,7 +69,20 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		// Save origin
 		m_vSpawnOrigin = owner.GetOrigin();
 
-		// Spawn first immediately (does not count as a refill)
+		// World cleanup queues its deletions for the first update after loading.
+		// Let that queue drain before creating the first vehicle.
+		GetGame().GetCallqueue().Call(QueueInitialSpawn);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void QueueInitialSpawn()
+	{
+		GetGame().GetCallqueue().CallLater(DoInitialSpawn, 1, false);
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void DoInitialSpawn()
+	{
 		SpawnNewVehicle(false);
 
 		// Schedule periodic check only if respawning is enabled
@@ -75,10 +93,14 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 	//------------------------------------------------------------------------------------------------
 	override void OnDelete(IEntity owner)
 	{
+		StopTrackingDamage();
+
 		// Stop any pending timers so they can't fire after the spawner is gone.
 		ScriptCallQueue queue = GetGame().GetCallqueue();
 		if (queue)
 		{
+			queue.Remove(QueueInitialSpawn);
+			queue.Remove(DoInitialSpawn);
 			queue.Remove(CheckRespawnCondition);
 			queue.Remove(DoRespawn);
 		}
@@ -125,7 +147,7 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		if (!HasAuthority())
 			return;
 
-		if (m_bSpawnQueued) 
+		if (m_bSpawnQueued)
 			return;
 
 		// Respect max refill limit
@@ -165,10 +187,18 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		}
 
 		m_SpawnedVehicle = vehicle;
+		m_bDestructionConfirmed = false;
 
 		// Count only refills, not the first spawn
 		if (isRefill)
 			m_iRespawnsDone++;
+
+		if (m_bEnableRespawn && m_bRespawnOnlyWhenDestroyed && CanRefill())
+		{
+			m_TrackedDamageManager = SCR_DamageManagerComponent.Cast(vehicle.FindComponent(SCR_DamageManagerComponent));
+			if (m_TrackedDamageManager)
+				m_TrackedDamageManager.GetOnDamageStateChanged().Insert(OnVehicleDamageStateChanged);
+		}
 
 		string maxText;
 		if (m_iMaxRespawns == -1)
@@ -176,57 +206,55 @@ class GC_SimpleVehicleSpawner : ScriptComponent
 		else
 			maxText = m_iMaxRespawns.ToString();
 
-		Print("[GC_SimpleVehicleSpawner] Spawned vehicle: " + vehicle.GetName() + " (Respawns done: " + m_iRespawnsDone + "/" + maxText + ")");
+		Print("[GC_SimpleVehicleSpawner] " + GetOwner().GetName() + " spawned " + prefab + " (Respawns done: " + m_iRespawnsDone + "/" + maxText + ")");
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void OnVehicleDamageStateChanged(EDamageState state)
+	{
+		// Cleanup can remove a wreck before the next periodic check.
+		if (state == EDamageState.DESTROYED)
+			m_bDestructionConfirmed = true;
+	}
+
+	//------------------------------------------------------------------------------------------------
+	protected void StopTrackingDamage()
+	{
+		if (m_TrackedDamageManager)
+			m_TrackedDamageManager.GetOnDamageStateChanged().Remove(OnVehicleDamageStateChanged);
+
+		m_TrackedDamageManager = null;
 	}
 
 	//------------------------------------------------------------------------------------------------
 	protected void CheckRespawnCondition()
 	{
-		if (!HasAuthority())
+		if (!HasAuthority() || !m_bEnableRespawn || m_bSpawnQueued || !CanRefill())
 			return;
 
-		if (!m_bEnableRespawn || m_bSpawnQueued)
+		bool destroyed = m_bDestructionConfirmed || IsVehicleDestroyed(m_SpawnedVehicle);
+		if (m_bRespawnOnlyWhenDestroyed && !destroyed)
 			return;
 
-		// Case 0: the tracked vehicle no longer exists (deleted by an admin tool, cleanup script, etc.)
-		// Treat the slot as empty and refill it, so the spawner never goes dormant.
-		if (!m_SpawnedVehicle)
+		// In the default mode a missing vehicle also leaves the slot available.
+		bool clearWreck = false;
+		if (m_SpawnedVehicle)
 		{
-			if (!CanRefill())
+			float distance = vector.DistanceXZ(m_SpawnedVehicle.GetOrigin(), m_vSpawnOrigin);
+			clearWreck = destroyed && distance <= WRECK_CLEANUP_DISTANCE;
+			if (!clearWreck && !m_bRespawnOnlyWhenDestroyed && distance <= Math.Max(1.0, m_fRespawnDistance))
 				return;
-
-			Print("[GC_SimpleVehicleSpawner] Tracked vehicle no longer exists. Scheduling respawn.");
-			m_bSpawnQueued = true;
-			GetGame().GetCallqueue().CallLater(DoRespawn, m_fRespawnDelay * 1000, false);
-			return;
 		}
 
-		float distance = vector.DistanceXZ(m_SpawnedVehicle.GetOrigin(), m_vSpawnOrigin);
-
-		// Case 1: vehicle was destroyed at (or near) its spawn point -> remove the wreck, then respawn.
-		if (IsVehicleDestroyed(m_SpawnedVehicle) && distance <= WRECK_CLEANUP_DISTANCE)
+		StopTrackingDamage();
+		if (clearWreck)
 		{
-			// Don't delete the wreck if we're not allowed to replace it anyway.
-			if (!CanRefill())
-				return;
-
-			Print("[GC_SimpleVehicleSpawner] Vehicle destroyed at spawn point (" + distance + "m). Deleting wreck and scheduling respawn.");
-
 			DeleteVehicle(m_SpawnedVehicle);
 			m_SpawnedVehicle = null;
-
-			m_bSpawnQueued = true;
-			GetGame().GetCallqueue().CallLater(DoRespawn, m_fRespawnDelay * 1000, false);
-			return;
 		}
 
-		// Case 2: vehicle was driven/moved away -> leave it alone and refill the slot.
-		if (distance > m_fRespawnDistance)
-		{
-			Print("[GC_SimpleVehicleSpawner] Vehicle moved " + distance + "m, scheduling respawn.");
-			m_bSpawnQueued = true;
-			GetGame().GetCallqueue().CallLater(DoRespawn, m_fRespawnDelay * 1000, false);
-		}
+		m_bSpawnQueued = true;
+		GetGame().GetCallqueue().CallLater(DoRespawn, m_fRespawnDelay * 1000, false);
 	}
 
 	//------------------------------------------------------------------------------------------------
